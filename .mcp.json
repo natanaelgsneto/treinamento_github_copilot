@@ -1,0 +1,52 @@
+{
+	"mcpServers": {
+		"fetch": {
+			"type": "stdio",
+			"command": "C:\\Users\\Natan\\AppData\\Local\\Python\\bin\\python.exe",
+			"args": [
+				"-m",
+				"mcp_server_fetch"
+			],
+			"tools": [
+				"*"
+			]
+		},
+		"sqlite": {
+			"type": "stdio",
+			"command": "C:\\Users\\Natan\\AppData\\Local\\Python\\pythoncore-3.14-64\\Scripts\\mcp-server-sqlite.exe",
+			"args": [
+				"--db-path",
+				"C:\\Users\\Natan\\labs-mcp\\lab4-workspace\\loja.db"
+			],
+			"tools": [
+				"*"
+			]
+		},
+		"github": {
+			"type": "stdio",
+			"command": "npx",
+			"args": [
+				"-y",
+				"@modelcontextprotocol/server-github"
+			],
+			"tools": [
+				"*"
+			],
+			"env": {
+				"GITHUB_PERSONAL_ACCESS_TOKEN": "${GITHUB_PERSONAL_ACCESS_TOKEN}"
+			}
+		},
+		"filesystem": {
+			"type": "stdio",
+			"command": "npx",
+			"args": [
+				"-y",
+				"@modelcontextprotocol/server-filesystem",
+				"C:\\Users\\Natan\\labs-mcp\\lab1-workspace"
+			],
+			"tools": [
+				"*"
+			]
+		}
+	}
+}

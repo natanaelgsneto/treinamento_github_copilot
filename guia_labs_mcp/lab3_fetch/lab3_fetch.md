@@ -77,7 +77,7 @@ Atualize o arquivo `.vscode/mcp.json` com a configuração correta.
 {
   "servers": {
     "fetch": {
-      "command": "C:\\python\\312\\python.exe",
+      "command": "C:\\Users\\Natan\\AppData\\Roaming\\Microsoft\\Windows\\Start Menu\\Programs\\Python\\Python 3.14\Python 3.14.lnk",
       "args": ["-m", "mcp_server_fetch"]
     }
   }
