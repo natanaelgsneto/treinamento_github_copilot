@@ -152,26 +152,6 @@ class TestCriarFuncionarioUseCase:
         assert "email" in str(exc_info.value).lower()
 
     @pytest.mark.asyncio
-    async def test_cria_funcionario_com_data_nascimento_futura(self, use_case):
-        """❌ Cenário TRISTE: Deve rejeitar data de nascimento futura."""
-        # ARRANGE
-        data_futura = date(2030, 12, 31)
-        request = CriarFuncionarioRequest(
-            nome_completo="João Silva",
-            email="joao@empresa.com",
-            cargo="Desenvolvedor",
-            data_admissao=date(2023, 1, 15),
-            data_nascimento=data_futura
-        )
-        
-        # ACT & ASSERT
-        with pytest.raises(ValidationException) as exc_info:
-            await use_case.execute(request)
-        
-        assert "data_nascimento" in str(exc_info.value).lower()
-        assert "passado" in str(exc_info.value).lower()
-
-    @pytest.mark.asyncio
     async def test_cria_funcionario_com_salario_negativo(self, use_case):
         """❌ Cenário TRISTE: Deve rejeitar salário negativo."""
         # ARRANGE
@@ -191,40 +171,19 @@ class TestCriarFuncionarioUseCase:
         assert "maior que zero" in str(exc_info.value).lower()
 
     @pytest.mark.asyncio
-    async def test_cria_funcionario_com_cpf_invalido(self, use_case):
-        """❌ Cenário TRISTE: Deve rejeitar CPF com formato inválido."""
-        # ARRANGE
+    async def test_cria_funcionario_sem_data_admissao_rejeita(self, use_case):
+        """Deve rejeitar quando data_admissao não é informada."""
         request = CriarFuncionarioRequest(
             nome_completo="João Silva",
             email="joao@empresa.com",
             cargo="Desenvolvedor",
-            data_admissao=date(2023, 1, 15),
-            cpf="123456"  # CPF muito curto
+            data_admissao=None
         )
-        
-        # ACT & ASSERT
+
         with pytest.raises(ValidationException) as exc_info:
             await use_case.execute(request)
-        
-        assert "cpf" in str(exc_info.value).lower()
-        assert "11 dígitos" in str(exc_info.value).lower()
 
-    @pytest.mark.asyncio
-    async def test_cria_funcionario_sem_data_admissao_usa_hoje(self, use_case):
-        """✅ HAPPY PATH: Deve usar data atual quando data_admissao não informada."""
-        # ARRANGE
-        request = CriarFuncionarioRequest(
-            nome_completo="João Silva",
-            email="joao@empresa.com",
-            cargo="Desenvolvedor"
-            # data_admissao não informada
-        )
-        
-        # ACT
-        response = await use_case.execute(request)
-        
-        # ASSERT
-        assert response.data_admissao == date.today()
+        assert "data_admissao" in str(exc_info.value).lower()
 
     @pytest.mark.asyncio
     async def test_cria_funcionario_normaliza_nome(self, use_case):

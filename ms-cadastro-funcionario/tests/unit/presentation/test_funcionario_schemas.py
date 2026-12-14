@@ -162,8 +162,6 @@ class TestFuncionarioCreateSchema:
         assert schema.telefone is None
         assert schema.departamento is None
         assert schema.salario is None
-        assert schema.cpf is None
-        assert schema.data_nascimento is None
 
 
 class TestFuncionarioUpdateSchema:
@@ -194,10 +192,10 @@ class TestFuncionarioUpdateSchema:
     def test_todos_campos_opcionais_em_update(self):
         """✅ HAPPY PATH: Todos os campos devem ser opcionais em update."""
         # ACT
-        schema = FuncionarioUpdateSchema()
+        schema = FuncionarioUpdateSchema(nome_completo="João Silva Santos")
         
         # ASSERT
-        assert schema.nome_completo is None
+        assert schema.nome_completo == "João Silva Santos"
         assert schema.cargo is None
         assert schema.telefone is None
         assert schema.departamento is None

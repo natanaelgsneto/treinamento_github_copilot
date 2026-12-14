@@ -1,5 +1,5 @@
 import pytest
-from unittest.mock import AsyncMock, Mock
+from unittest.mock import AsyncMock, MagicMock, Mock
 from bson import ObjectId
 from datetime import datetime
 from pymongo.errors import DuplicateKeyError, WriteError
@@ -29,20 +29,21 @@ class TestFuncionarioRepositoryImpl:
         collection.find_one = AsyncMock()
         collection.update_one = AsyncMock()
         collection.delete_one = AsyncMock()
-        collection.find = AsyncMock()
+        collection.find = Mock()
+        collection.count_documents = AsyncMock()
         return collection
 
     @pytest.fixture
     def mock_database(self, mock_collection):
         """🎭 Mock do database que retorna a collection"""
-        db = Mock()
+        db = MagicMock()
         db.__getitem__.return_value = mock_collection
         return db
 
     @pytest.fixture
     def repository(self, mock_database):
         """🧪 Instância do repositório com dependencies mockadas"""
-        return FuncionarioRepositoryImpl(mock_database)
+        return FuncionarioRepositoryImpl(mock_database["funcionarios"])
 
     @pytest.fixture
     def funcionario_document(self):
@@ -278,9 +279,11 @@ class TestFuncionarioRepositoryImpl:
         ✅ HAPPY PATH: Deve aplicar filtros e paginação corretamente na query.
         """
         # ARRANGE
-        mock_cursor = AsyncMock()
+        mock_cursor = MagicMock()
+        mock_cursor.sort.return_value = mock_cursor
         mock_cursor.skip.return_value = mock_cursor
         mock_cursor.limit.return_value = mock_cursor
+        mock_cursor.to_list = AsyncMock()
         mock_cursor.to_list.return_value = []
         mock_collection.find.return_value = mock_cursor
         
@@ -312,9 +315,11 @@ class TestFuncionarioRepositoryImpl:
         ✅ HAPPY PATH: Deve buscar todos quando nenhum filtro é aplicado.
         """
         # ARRANGE
-        mock_cursor = AsyncMock()
+        mock_cursor = MagicMock()
+        mock_cursor.sort.return_value = mock_cursor
         mock_cursor.skip.return_value = mock_cursor
         mock_cursor.limit.return_value = mock_cursor
+        mock_cursor.to_list = AsyncMock()
         mock_cursor.to_list.return_value = []
         mock_collection.find.return_value = mock_cursor
         
@@ -332,14 +337,14 @@ class TestFuncionarioRepositoryImpl:
         """
         # ARRANGE
         email = "joao@empresa.com"
-        mock_collection.find_one.return_value = funcionario_document
+        mock_collection.count_documents.return_value = 1
         
         # ACT
         existe = await repository.verificar_email_existe(email)
         
         # ASSERT
         assert existe is True
-        mock_collection.find_one.assert_called_once_with({"email": email})
+        mock_collection.count_documents.assert_called_once_with({"email": email})
 
     @pytest.mark.asyncio
     async def test_verificar_email_existe_com_exclusao_id(self, repository, mock_collection):
@@ -349,7 +354,7 @@ class TestFuncionarioRepositoryImpl:
         # ARRANGE
         email = "joao@empresa.com"
         excluir_id = str(ObjectId())
-        mock_collection.find_one.return_value = None
+        mock_collection.count_documents.return_value = 0
         
         # ACT
         existe = await repository.verificar_email_existe(email, excluir_id)
@@ -359,5 +364,5 @@ class TestFuncionarioRepositoryImpl:
             "email": email,
             "_id": {"$ne": ObjectId(excluir_id)}
         }
-        mock_collection.find_one.assert_called_once_with(expected_filter)
+        mock_collection.count_documents.assert_called_once_with(expected_filter)
         assert existe is False

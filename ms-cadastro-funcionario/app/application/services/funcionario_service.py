@@ -7,8 +7,7 @@ em um único caso de uso.
 """
 
 import logging
-from typing import List, Optional, Dict, Any
-from datetime import date
+from typing import Any, Dict, Optional
 
 from app.application.dto.requests import (
     CriarFuncionarioRequest,
@@ -18,7 +17,6 @@ from app.application.dto.requests import (
     ExcluirFuncionarioRequest
 )
 from app.application.dto.responses import FuncionarioResponse, ListarFuncionariosResponse
-from app.application.exceptions import ApplicationException, BusinessRuleException
 from app.application.use_cases import (
     CriarFuncionarioUseCase,
     BuscarFuncionarioUseCase,
@@ -26,6 +24,7 @@ from app.application.use_cases import (
     AtualizarFuncionarioUseCase,
     ExcluirFuncionarioUseCase
 )
+from app.domain.entities.value_objects import Email
 from app.domain.repositories.funcionario_repository import AbstractFuncionarioRepository
 
 
@@ -39,6 +38,7 @@ class FuncionarioApplicationService:
     
     def __init__(self, funcionario_repository: AbstractFuncionarioRepository):
         self.logger = logging.getLogger(self.__class__.__name__)
+        self._funcionario_repository = funcionario_repository
         
         # Inicializar casos de uso
         self._criar_funcionario_use_case = CriarFuncionarioUseCase(funcionario_repository)
@@ -59,16 +59,14 @@ class FuncionarioApplicationService:
         """
         self.logger.info(f"Iniciando criação de funcionário: {request.nome_completo}")
         
-        try:
-            response = await self._criar_funcionario_use_case.execute(request)
-            self.logger.info(f"Funcionário {response.nome_completo} criado com sucesso")
-            return response
-            
-        except ApplicationException:
-            raise
-        except Exception as e:
-            self.logger.error(f"Erro inesperado ao criar funcionário: {str(e)}")
-            raise ApplicationException(f"Erro interno ao criar funcionário: {str(e)}")
+        response = await self._criar_funcionario_use_case.execute(request)
+        self.logger.info(f"Funcionário {response.nome_completo} criado com sucesso")
+        return response
+
+    async def email_disponivel(self, email: str) -> bool:
+        """Retorna se o email normalizado ainda não está cadastrado."""
+        normalized_email = Email(email).value
+        return await self._funcionario_repository.buscar_por_email(normalized_email) is None
     
     async def buscar_funcionario(self, funcionario_id: str) -> FuncionarioResponse:
         """
@@ -84,16 +82,9 @@ class FuncionarioApplicationService:
         
         request = BuscarFuncionarioRequest(funcionario_id=funcionario_id)
         
-        try:
-            response = await self._buscar_funcionario_use_case.execute(request)
-            self.logger.info(f"Funcionário {response.nome_completo} encontrado")
-            return response
-            
-        except ApplicationException:
-            raise
-        except Exception as e:
-            self.logger.error(f"Erro inesperado ao buscar funcionário: {str(e)}")
-            raise ApplicationException(f"Erro interno ao buscar funcionário: {str(e)}")
+        response = await self._buscar_funcionario_use_case.execute(request)
+        self.logger.info(f"Funcionário {response.nome_completo} encontrado")
+        return response
     
     async def listar_funcionarios(
         self,
@@ -130,16 +121,9 @@ class FuncionarioApplicationService:
             offset=offset
         )
         
-        try:
-            response = await self._listar_funcionarios_use_case.execute(request)
-            self.logger.info(f"Listagem concluída: {len(response.funcionarios)} funcionários retornados")
-            return response
-            
-        except ApplicationException:
-            raise
-        except Exception as e:
-            self.logger.error(f"Erro inesperado ao listar funcionários: {str(e)}")
-            raise ApplicationException(f"Erro interno ao listar funcionários: {str(e)}")
+        response = await self._listar_funcionarios_use_case.execute(request)
+        self.logger.info(f"Listagem concluída: {len(response.funcionarios)} funcionários retornados")
+        return response
     
     async def atualizar_funcionario(
         self,
@@ -160,27 +144,19 @@ class FuncionarioApplicationService:
         
         request = AtualizarFuncionarioRequest(
             funcionario_id=funcionario_id,
+            email=dados_atualizacao.get("email"),
+            data_admissao=dados_atualizacao.get("data_admissao"),
             nome_completo=dados_atualizacao.get('nome_completo'),
-            cpf=dados_atualizacao.get('cpf'),
-            email=dados_atualizacao.get('email'),
             telefone=dados_atualizacao.get('telefone'),
-            endereco=dados_atualizacao.get('endereco'),
-            data_nascimento=dados_atualizacao.get('data_nascimento'),
             cargo=dados_atualizacao.get('cargo'),
             departamento=dados_atualizacao.get('departamento'),
-            salario=dados_atualizacao.get('salario')
+            salario=dados_atualizacao.get('salario'),
+            ativo=dados_atualizacao.get('ativo'),
         )
         
-        try:
-            response = await self._atualizar_funcionario_use_case.execute(request)
-            self.logger.info(f"Funcionário {response.nome_completo} atualizado com sucesso")
-            return response
-            
-        except ApplicationException:
-            raise
-        except Exception as e:
-            self.logger.error(f"Erro inesperado ao atualizar funcionário: {str(e)}")
-            raise ApplicationException(f"Erro interno ao atualizar funcionário: {str(e)}")
+        response = await self._atualizar_funcionario_use_case.execute(request)
+        self.logger.info(f"Funcionário {response.nome_completo} atualizado com sucesso")
+        return response
     
     async def excluir_funcionario(
         self,
@@ -205,14 +181,7 @@ class FuncionarioApplicationService:
             exclusao_fisica=exclusao_fisica
         )
         
-        try:
-            success = await self._excluir_funcionario_use_case.execute(request)
-            if success:
-                self.logger.info(f"Exclusão {exclusion_type} concluída com sucesso")
-            return success
-            
-        except ApplicationException:
-            raise
-        except Exception as e:
-            self.logger.error(f"Erro inesperado ao excluir funcionário: {str(e)}")
-            raise ApplicationException(f"Erro interno ao excluir funcionário: {str(e)}")
+        success = await self._excluir_funcionario_use_case.execute(request)
+        if success:
+            self.logger.info(f"Exclusão {exclusion_type} concluída com sucesso")
+        return success

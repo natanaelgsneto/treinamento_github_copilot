@@ -45,8 +45,6 @@ curl -X POST "http://localhost:8000/api/v1/funcionarios" \
     "data_admissao": "2024-01-15",
     "telefone": "(11) 99999-9999",
     "departamento": "Tecnologia",
-    "salario": 8500.00,
-    "data_nascimento": "1985-03-20",
     "ativo": true
   }'
 ```
@@ -64,8 +62,7 @@ curl -X POST "http://localhost:8000/api/v1/funcionarios" \
     "data_admissao": "2024-01-15",
     "telefone": "(11) 99999-9999",
     "departamento": "Tecnologia",
-    "salario": 8500.00,
-    "data_nascimento": "1985-03-20",
+    "salario": null,
     "ativo": true,
     "created_at": "2024-01-10T10:30:00Z",
     "updated_at": "2024-01-10T10:30:00Z"
@@ -83,30 +80,30 @@ curl -X GET "http://localhost:8000/api/v1/funcionarios"
 
 **Request com Filtros**:
 ```bash
-curl -X GET "http://localhost:8000/api/v1/funcionarios?departamento=Tecnologia&page=1&size=5"
+curl -X GET "http://localhost:8000/api/v1/funcionarios?departamento=Tecnologia&skip=0&limit=5"
 ```
 
 **Request com Múltiplos Filtros**:
 ```bash
-curl -X GET "http://localhost:8000/api/v1/funcionarios?cargo=Desenvolvedor&departamento=Tecnologia&ativo=true&page=1&size=10"
+curl -X GET "http://localhost:8000/api/v1/funcionarios?cargo=Desenvolvedor&departamento=Tecnologia&skip=0&limit=10"
 ```
 
 **Response (200 OK)**:
 ```json
 {
   "success": true,
-  "message": "Funcionários encontrados",
+  "message": "2 funcionários encontrados",
   "data": {
-    "items": [
+    "funcionarios": [
       {
         "id": "60d5ecb74b24c3b3d8f8e1a2",
         "nome_completo": "Ana Silva Santos",
         "email": "ana.santos@company.com",
         "cargo": "Desenvolvedora Senior",
         "departamento": "Tecnologia",
-        "salario": 8500.00,
         "ativo": true,
-        "created_at": "2024-01-10T10:30:00Z"
+        "created_at": "2024-01-10T10:30:00Z",
+        "updated_at": "2024-01-10T10:30:00Z"
       },
       {
         "id": "60d5ecb74b24c3b3d8f8e1a3",
@@ -114,15 +111,15 @@ curl -X GET "http://localhost:8000/api/v1/funcionarios?cargo=Desenvolvedor&depar
         "email": "joao.lima@company.com",
         "cargo": "Desenvolvedor Junior",
         "departamento": "Tecnologia",
-        "salario": 4500.00,
         "ativo": true,
-        "created_at": "2024-01-09T14:20:00Z"
+        "created_at": "2024-01-09T14:20:00Z",
+        "updated_at": "2024-01-09T14:20:00Z"
       }
     ],
     "total": 2,
-    "page": 1,
-    "size": 10,
-    "pages": 1
+    "skip": 0,
+    "limit": 10,
+    "has_next": false
   },
   "timestamp": "2024-01-10T10:35:00Z"
 }
@@ -149,7 +146,6 @@ curl -X GET "http://localhost:8000/api/v1/funcionarios/60d5ecb74b24c3b3d8f8e1a2"
     "telefone": "(11) 99999-9999",
     "departamento": "Tecnologia",
     "salario": 8500.00,
-    "data_nascimento": "1985-03-20",
     "ativo": true,
     "created_at": "2024-01-10T10:30:00Z",
     "updated_at": "2024-01-10T10:30:00Z"
@@ -166,8 +162,8 @@ curl -X PUT "http://localhost:8000/api/v1/funcionarios/60d5ecb74b24c3b3d8f8e1a2"
   -H "Content-Type: application/json" \
   -d '{
     "cargo": "Tech Lead",
-    "salario": 12000.00,
-    "departamento": "Arquitetura"
+    "departamento": "Arquitetura",
+    "ativo": true
   }'
 ```
 
@@ -185,7 +181,6 @@ curl -X PUT "http://localhost:8000/api/v1/funcionarios/60d5ecb74b24c3b3d8f8e1a2"
     "telefone": "(11) 99999-9999",
     "departamento": "Arquitetura",
     "salario": 12000.00,
-    "data_nascimento": "1985-03-20",
     "ativo": true,
     "created_at": "2024-01-10T10:30:00Z",
     "updated_at": "2024-01-10T11:00:00Z"
@@ -201,15 +196,7 @@ curl -X PUT "http://localhost:8000/api/v1/funcionarios/60d5ecb74b24c3b3d8f8e1a2"
 curl -X DELETE "http://localhost:8000/api/v1/funcionarios/60d5ecb74b24c3b3d8f8e1a2"
 ```
 
-**Response (200 OK)**:
-```json
-{
-  "success": true,
-  "message": "Funcionário excluído com sucesso",
-  "data": null,
-  "timestamp": "2024-01-10T11:15:00Z"
-}
-```
+**Response (204 No Content)**: resposta sem corpo.
 
 ## 🚨 Exemplos de Erro
 
@@ -346,21 +333,21 @@ curl -X GET "http://localhost:8000/api/v1/funcionarios" \
   -d "cargo=Desenvolvedor" \
   -d "departamento=Tecnologia" \
   -d "ativo=true" \
-  -d "page=1" \
-  -d "size=20"
+  -d "skip=0" \
+  -d "limit=20"
 ```
 
 ### Paginação Eficiente
 
 ```bash
 # Primeira página
-curl -X GET "http://localhost:8000/api/v1/funcionarios?page=1&size=5"
+curl -X GET "http://localhost:8000/api/v1/funcionarios?skip=0&limit=5"
 
 # Próxima página
-curl -X GET "http://localhost:8000/api/v1/funcionarios?page=2&size=5"
+curl -X GET "http://localhost:8000/api/v1/funcionarios?skip=5&limit=5"
 
 # Última página (baseada no total retornado)
-curl -X GET "http://localhost:8000/api/v1/funcionarios?page=10&size=5"
+curl -X GET "http://localhost:8000/api/v1/funcionarios?skip=45&limit=5"
 ```
 
 ### Filtros Combinados
@@ -423,7 +410,7 @@ curl -s "$BASE_URL/funcionarios/$FUNCIONARIO_ID" | jq '.'
 
 # 4. Listar funcionários
 echo -e "\n4. Listando funcionários..."
-curl -s "$BASE_URL/funcionarios?size=3" | jq '.'
+curl -s "$BASE_URL/funcionarios?skip=0&limit=3" | jq '.'
 
 # 5. Atualizar funcionário
 echo -e "\n5. Atualizando funcionário..."

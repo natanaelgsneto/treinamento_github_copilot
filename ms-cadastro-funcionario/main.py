@@ -50,20 +50,12 @@ async def lifespan(app: FastAPI) -> AsyncGenerator:
         logger.error(f"❌ Erro na inicialização: {e}")
         raise
     
-    # Aplicação rodando
-    yield
-    
-    # Finalização
-    logger.info("🔄 Finalizando MS Cadastro de Funcionários...")
     try:
-        # Fechar conexões (comentado temporariamente)
-        # await shutdown_database()
-        # logger.info("✅ Infraestrutura de dados finalizada")
-        
+        yield
+    finally:
+        logger.info("🔄 Finalizando MS Cadastro de Funcionários...")
+        await shutdown_database()
         logger.info("👋 MS Cadastro de Funcionários finalizado com sucesso!")
-        
-    except Exception as e:
-        logger.error(f"❌ Erro na finalização: {e}")
 
 
 # ==========================================
@@ -90,8 +82,8 @@ desenvolvido com FastAPI, MongoDB e arquitetura Clean Architecture + DDD.
 ## ✨ Funcionalidades
 
 - **Cadastro Completo**: Criação, leitura, atualização e exclusão de funcionários
-- **Validações Brasileiras**: CPF, telefone e email corporativo
-- **Filtros Avançados**: Busca por nome, departamento, cargo e faixa salarial
+- **Validações**: Email, telefone, nome e data de admissão
+- **Filtros**: Busca por departamento e cargo
 - **Paginação**: Controle de resultados com limite e offset
 - **Health Checks**: Monitoramento de saúde da aplicação e dependências
 - **Logging Estruturado**: Rastreamento completo de requisições

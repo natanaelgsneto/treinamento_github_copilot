@@ -5,13 +5,18 @@ Implementa a entidade principal do domínio com todas as regras de negócio,
 validações e comportamentos específicos de um funcionário.
 """
 
-import re
 from datetime import date, datetime
 from typing import Dict, Optional, Any
 from dataclasses import dataclass, field
 from decimal import Decimal
 
 from .value_objects import Email, Cargo, Telefone
+from ..validation import (
+    normalizar_departamento,
+    validar_data_admissao,
+    validar_nome_completo,
+    validar_salario,
+)
 from ..exceptions.funcionario_exceptions import (
     DadosInvalidosException,
     FuncionarioAtivoEmProjetosException
@@ -53,21 +58,10 @@ class Funcionario:
     
     def __post_init__(self):
         """Executado após inicialização para validações adicionais."""
-        # Validar nome completo
-        self._validar_nome_completo(self.nome_completo)
-        
-        # Validar data de admissão
-        self._validar_data_admissao(self.data_admissao)
-        
-        # Normalizar departamento
-        if self.departamento:
-            self.departamento = self.departamento.strip().title()
-            if len(self.departamento) < 2:
-                raise DadosInvalidosException(
-                    "departamento",
-                    self.departamento,
-                    "Departamento deve ter pelo menos 2 caracteres"
-                )
+        self.nome_completo = validar_nome_completo(self.nome_completo)
+        self.data_admissao = validar_data_admissao(self.data_admissao)
+        self.departamento = normalizar_departamento(self.departamento)
+        self.salario = validar_salario(self.salario)
         
         # Garantir que updated_at seja sempre atual na criação
         if not self.id:  # Novo funcionário
@@ -127,7 +121,9 @@ class Funcionario:
         telefone: Optional[str] = None,
         departamento: Optional[str] = None,
         salario: Optional[Decimal] = None,
-        ativo: Optional[bool] = None
+        ativo: Optional[bool] = None,
+        email: Optional[Email | str] = None,
+        data_admissao: Optional[date] = None,
     ) -> None:
         """
         Atualiza dados do funcionário com validações.
@@ -138,14 +134,29 @@ class Funcionario:
         Args:
             nome_completo: Novo nome completo
             cargo: Novo cargo
-            telefone: Novo telefone (pode ser None para remover)
-            departamento: Novo departamento (pode ser None para remover)
+            telefone: Novo telefone; string vazia remove o valor e None mantém o atual
+            departamento: Novo departamento; string vazia remove o valor e None mantém o atual
             salario: Novo salário
             ativo: Novo status em projetos
+            email: Tentativa de alteração de email (não permitida)
+            data_admissao: Tentativa de alteração da admissão (não permitida)
         """
+        if email is not None:
+            raise DadosInvalidosException(
+                "email",
+                str(email),
+                "Email é imutável após o cadastro",
+            )
+
+        if data_admissao is not None:
+            raise DadosInvalidosException(
+                "data_admissao",
+                data_admissao.isoformat(),
+                "Data de admissão é imutável após o cadastro",
+            )
+
         if nome_completo is not None:
-            self._validar_nome_completo(nome_completo)
-            self.nome_completo = nome_completo
+            self.nome_completo = validar_nome_completo(nome_completo)
         
         if cargo is not None:
             self.cargo = Cargo(cargo)
@@ -154,30 +165,17 @@ class Funcionario:
             self.telefone = Telefone(telefone) if telefone.strip() else None
         
         if departamento is not None:
-            if departamento.strip():
-                normalized_dept = departamento.strip().title()
-                if len(normalized_dept) < 2:
-                    raise DadosInvalidosException(
-                        "departamento",
-                        departamento,
-                        "Departamento deve ter pelo menos 2 caracteres"
-                    )
-                self.departamento = normalized_dept
-            else:
-                self.departamento = None
+            self.departamento = (
+                normalizar_departamento(departamento)
+                if departamento.strip()
+                else None
+            )
         
         if ativo is not None:
             self.ativo = ativo
         
         if salario is not None:
-            # Validar que salário não é negativo
-            if salario < 0:
-                raise DadosInvalidosException(
-                    "salario",
-                    str(salario),
-                    "Salário não pode ser negativo"
-                )
-            self.salario = salario
+            self.salario = validar_salario(salario)
         
         # Atualizar timestamp
         self.updated_at = datetime.utcnow()
@@ -254,10 +252,27 @@ class Funcionario:
         Returns:
             Funcionario: Instância criada a partir dos dados
         """
-        # Converter datas string para objetos
-        data_admissao = date.fromisoformat(data['data_admissao'])
-        created_at = datetime.fromisoformat(data['created_at'])
-        updated_at = datetime.fromisoformat(data['updated_at'])
+        # Aceitar documentos serializados e valores nativos do MongoDB.
+        admissao = data['data_admissao']
+        data_admissao = (
+            admissao.date()
+            if isinstance(admissao, datetime)
+            else date.fromisoformat(admissao)
+            if isinstance(admissao, str)
+            else admissao
+        )
+        criado = data.get('created_at')
+        created_at = (
+            datetime.fromisoformat(criado)
+            if isinstance(criado, str)
+            else criado or datetime.utcnow()
+        )
+        atualizado = data.get('updated_at')
+        updated_at = (
+            datetime.fromisoformat(atualizado)
+            if isinstance(atualizado, str)
+            else atualizado or created_at
+        )
         
         # Criar value objects
         email_vo = Email(data['email'])
@@ -284,99 +299,6 @@ class Funcionario:
         )
         
         return funcionario
-    
-    def _validar_nome_completo(self, nome: str) -> None:
-        """
-        Valida se o nome completo atende às regras de negócio.
-        
-        Regras:
-        - Deve ter pelo menos 2 palavras
-        - Cada palavra deve ter pelo menos 2 caracteres
-        - Não pode conter números ou caracteres especiais
-        
-        Args:
-            nome: Nome a ser validado
-            
-        Raises:
-            DadosInvalidosException: Se o nome for inválido
-        """
-        if not nome or not isinstance(nome, str):
-            raise DadosInvalidosException(
-                "nome_completo",
-                str(nome),
-                "Nome completo deve ser uma string não vazia"
-            )
-        
-        nome_limpo = nome.strip()
-        
-        if len(nome_limpo) < 5:
-            raise DadosInvalidosException(
-                "nome_completo",
-                nome,
-                "Nome completo deve ter pelo menos 5 caracteres"
-            )
-        
-        # Verificar se contém apenas letras, espaços, acentos e hífens
-        if not re.match(r'^[a-zA-ZÀ-ÿ\s\-\']+$', nome_limpo):
-            raise DadosInvalidosException(
-                "nome_completo",
-                nome,
-                "Nome deve conter apenas letras, espaços, hífens e apostrofes"
-            )
-        
-        # Verificar se tem pelo menos 2 palavras
-        palavras = [p.strip() for p in nome_limpo.split() if p.strip()]
-        if len(palavras) < 2:
-            raise DadosInvalidosException(
-                "nome_completo",
-                nome,
-                "Nome completo deve ter pelo menos 2 palavras"
-            )
-        
-        # Verificar se cada palavra tem pelo menos 2 caracteres
-        for palavra in palavras:
-            if len(palavra) < 2:
-                raise DadosInvalidosException(
-                    "nome_completo",
-                    nome,
-                    "Cada palavra do nome deve ter pelo menos 2 caracteres"
-                )
-    
-    def _validar_data_admissao(self, data: date) -> None:
-        """
-        Valida se a data de admissão é válida.
-        
-        Regra: Não pode ser uma data futura.
-        
-        Args:
-            data: Data a ser validada
-            
-        Raises:
-            DadosInvalidosException: Se a data for inválida
-        """
-        if not isinstance(data, date):
-            raise DadosInvalidosException(
-                "data_admissao",
-                str(data),
-                "Data de admissão deve ser um objeto date válido"
-            )
-        
-        if data > date.today():
-            raise DadosInvalidosException(
-                "data_admissao",
-                data.isoformat(),
-                "Data de admissão não pode ser futura"
-            )
-        
-        # Validar se não é muito antiga (ex: mais de 50 anos)
-        from datetime import timedelta
-        data_minima = date.today() - timedelta(days=50 * 365)  # 50 anos
-        if data < data_minima:
-            raise DadosInvalidosException(
-                "data_admissao",
-                data.isoformat(),
-                "Data de admissão não pode ser anterior a 50 anos"
-            )
     
     def __str__(self) -> str:
         return f"{self.nome_completo} ({self.email.value}) - {self.cargo.value}"

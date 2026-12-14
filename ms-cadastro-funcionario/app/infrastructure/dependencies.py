@@ -2,7 +2,7 @@
 Sistema de injeção de dependências para a camada de infraestrutura.
 """
 import logging
-from functools import lru_cache
+from typing import Any, Dict, Optional
 from motor.motor_asyncio import AsyncIOMotorDatabase
 
 from app.infrastructure.database.connection import MongoDBConnection
@@ -13,9 +13,8 @@ from app.domain.repositories.funcionario_repository import AbstractFuncionarioRe
 
 logger = logging.getLogger(__name__)
 
-# Instâncias globais (singleton)
-_mongo_connection: MongoDBConnection = None
-_database_manager: DatabaseManager = None
+_mongo_connection: Optional[MongoDBConnection] = None
+_database_manager: Optional[DatabaseManager] = None
 
 
 async def initialize_database() -> None:
@@ -25,16 +24,16 @@ async def initialize_database() -> None:
     Deve ser chamado na inicialização da aplicação.
     """
     global _mongo_connection, _database_manager
-    
+
+    if _mongo_connection is not None:
+        raise RuntimeError("A infraestrutura MongoDB já foi inicializada.")
+
+    logger.info("Inicializando infraestrutura de dados...")
+    config = get_database_config()
+    connection = MongoDBConnection()
+
     try:
-        logger.info("🔧 Inicializando infraestrutura de dados...")
-        
-        # Obter configurações
-        config = get_database_config()
-        
-        # Criar conexão
-        _mongo_connection = MongoDBConnection()
-        await _mongo_connection.connect(
+        await connection.connect(
             connection_string=config["connection_string"],
             database_name=config["database_name"],
             max_pool_size=config["max_pool_size"],
@@ -43,19 +42,16 @@ async def initialize_database() -> None:
             connect_timeout_ms=config["connect_timeout_ms"],
             server_selection_timeout_ms=config["server_selection_timeout_ms"]
         )
-        
-        # Criar gerenciador de banco
-        database = _mongo_connection.get_database()
-        _database_manager = DatabaseManager(database)
-        
-        # Inicializar índices
-        await _database_manager.initialize()
-        
-        logger.info("✅ Infraestrutura de dados inicializada com sucesso")
-        
-    except Exception as e:
-        logger.error(f"❌ Falha ao inicializar infraestrutura: {e}")
+        database = connection.get_database()
+        database_manager = DatabaseManager(database)
+        await database_manager.initialize()
+    except BaseException:
+        await connection.disconnect()
         raise
+
+    _mongo_connection = connection
+    _database_manager = database_manager
+    logger.info("Infraestrutura de dados inicializada.")
 
 
 async def shutdown_database() -> None:
@@ -66,19 +62,15 @@ async def shutdown_database() -> None:
     """
     global _mongo_connection, _database_manager
     
-    try:
-        if _mongo_connection:
-            await _mongo_connection.disconnect()
-            _mongo_connection = None
-            _database_manager = None
-        
-        logger.info("✅ Infraestrutura de dados encerrada")
-        
-    except Exception as e:
-        logger.error(f"❌ Erro ao encerrar infraestrutura: {e}")
+    connection = _mongo_connection
+    if connection is not None:
+        await connection.disconnect()
+    _mongo_connection = None
+    _database_manager = None
+    logger.info("Infraestrutura de dados encerrada.")
 
 
-def get_database():
+def get_database() -> AsyncIOMotorDatabase:
     """
     Retorna a instância do banco de dados.
     
@@ -126,8 +118,8 @@ def get_funcionario_repository() -> AbstractFuncionarioRepository:
     Raises:
         RuntimeError: Se banco de dados não foi inicializado
     """
-    database = get_database()
-    return FuncionarioRepositoryImpl(database)
+    collection = get_database()["funcionarios"]
+    return FuncionarioRepositoryImpl(collection)
 
 
 # Funções para FastAPI Dependencies
@@ -151,8 +143,7 @@ async def get_funcionario_repository_dependency() -> AbstractFuncionarioReposito
     return get_funcionario_repository()
 
 
-@lru_cache()
-def get_connection_info() -> dict:
+def get_connection_info() -> Dict[str, Any]:
     """
     Retorna informações sobre a conexão atual.
     
@@ -169,7 +160,7 @@ def get_connection_info() -> dict:
     }
 
 
-async def health_check() -> dict:
+async def health_check() -> Dict[str, Any]:
     """
     Verifica a saúde da infraestrutura de dados.
     

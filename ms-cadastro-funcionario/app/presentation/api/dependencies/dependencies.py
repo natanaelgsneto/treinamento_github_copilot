@@ -50,15 +50,15 @@ def validate_object_id(funcionario_id: str = Path(..., description="ID único do
 
 
 def validate_pagination_params(
-    page: int = 1,
-    size: int = 20
+    skip: int = 0,
+    limit: int = 10
 ) -> dict:
     """
-    Valida e normaliza parâmetros de paginação.
+    Valida os parâmetros de paginação.
     
     Args:
-        page: Número da página (mínimo 1)
-        size: Tamanho da página (1-100)
+        skip: Quantidade de registros a ignorar
+        limit: Quantidade máxima de registros (1-100)
         
     Returns:
         Dict com parâmetros validados
@@ -66,32 +66,31 @@ def validate_pagination_params(
     Raises:
         HTTPException: Se parâmetros inválidos
     """
-    if page < 1:
+    if skip < 0:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail={
                 "success": False,
-                "error": "INVALID_PAGE",
-                "message": "Número da página deve ser pelo menos 1",
-                "received_page": page
+                "error": "INVALID_SKIP",
+                "message": "Skip deve ser maior ou igual a zero",
+                "received_skip": skip
             }
         )
     
-    if size < 1 or size > 100:
+    if limit < 1 or limit > 100:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail={
                 "success": False,
-                "error": "INVALID_PAGE_SIZE",
-                "message": "Tamanho da página deve estar entre 1 e 100",
-                "received_size": size
+                "error": "INVALID_LIMIT",
+                "message": "Limit deve estar entre 1 e 100",
+                "received_limit": limit
             }
         )
     
     return {
-        "page": page,
-        "size": size,
-        "skip": (page - 1) * size
+        "skip": skip,
+        "limit": limit,
     }
 
 
@@ -123,7 +122,7 @@ async def get_funcionario_repository(
     Returns:
         Instância do repositório
     """
-    return FuncionarioRepositoryImpl(database)
+    return FuncionarioRepositoryImpl(database["funcionarios"])
 
 
 # ==========================================

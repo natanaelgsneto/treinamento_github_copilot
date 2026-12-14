@@ -51,13 +51,17 @@ class FuncionarioAtivoEmProjetosException(FuncionarioException):
         else:
             message = "Funcionário está ativo em projetos e não pode ser excluído."
         
-        super().__init__(message, "FUNCIONARIO_ativo")
+        super().__init__(message, "FUNCIONARIO_ATIVO_EM_PROJETOS")
 
 
 class DadosInvalidosException(FuncionarioException):
     """Exceção lançada quando dados fornecidos são inválidos."""
     
     def __init__(self, campo: str, valor: str = None, regra: str = None):
+        self.campo = campo
+        self.valor = valor
+        self.regra = regra
+
         if regra and valor:
             message = f"Campo '{campo}' com valor '{valor}' é inválido: {regra}"
         elif regra:

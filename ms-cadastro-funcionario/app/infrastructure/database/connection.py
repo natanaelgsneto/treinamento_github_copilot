@@ -2,30 +2,21 @@
 Configuração de conexão assíncrona com MongoDB usando Motor.
 """
 import logging
-from typing import Optional, TYPE_CHECKING
+from typing import Optional
 from motor.motor_asyncio import AsyncIOMotorClient, AsyncIOMotorDatabase
-from pymongo.errors import ConnectionFailure, ServerSelectionTimeoutError
-
-if TYPE_CHECKING:
-    from motor.motor_asyncio import AsyncIOMotorClient, AsyncIOMotorDatabase
+from pymongo.errors import ConnectionFailure, PyMongoError
 
 logger = logging.getLogger(__name__)
 
 
 class MongoDBConnection:
     """
-    Singleton pattern para conexão única com MongoDB.
-    Gerencia pool de conexões e configurações otimizadas.
+    Gerencia uma conexão Motor explicitamente inicializada e encerrada.
     """
-    
-    _instance: Optional['MongoDBConnection'] = None
-    _client = None
-    _database = None
-    
-    def __new__(cls) -> 'MongoDBConnection':
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
+
+    def __init__(self) -> None:
+        self._client: Optional[AsyncIOMotorClient] = None
+        self._database: Optional[AsyncIOMotorDatabase] = None
     
     async def connect(
         self, 
@@ -49,48 +40,47 @@ class MongoDBConnection:
             connect_timeout_ms: Timeout de conexão
             server_selection_timeout_ms: Timeout de seleção do servidor
         """
+        if self._client is not None:
+            raise RuntimeError("A conexão MongoDB já foi inicializada.")
+
+        client = AsyncIOMotorClient(
+            connection_string,
+            maxPoolSize=max_pool_size,
+            minPoolSize=min_pool_size,
+            maxIdleTimeMS=max_idle_time_ms,
+            connectTimeoutMS=connect_timeout_ms,
+            serverSelectionTimeoutMS=server_selection_timeout_ms,
+        )
         try:
-            if self._client is None:
-                self._client = AsyncIOMotorClient(
-                    connection_string,
-                    maxPoolSize=max_pool_size,
-                    minPoolSize=min_pool_size,
-                    maxIdleTimeMS=max_idle_time_ms,
-                    connectTimeoutMS=connect_timeout_ms,
-                    serverSelectionTimeoutMS=server_selection_timeout_ms
-                )
-                
-                # Verificar conectividade
-                await self._client.admin.command('ping')
-                
-                self._database = self._client[database_name]
-                
-                logger.info(
-                    f"✅ MongoDB conectado com sucesso: {database_name} "
-                    f"(Pool: {min_pool_size}-{max_pool_size})"
-                )
-                
-        except (ConnectionFailure, ServerSelectionTimeoutError) as e:
-            logger.error(f"❌ Falha na conexão com MongoDB: {e}")
-            raise ConnectionFailure(f"Erro ao conectar com MongoDB: {e}")
-        except Exception as e:
-            logger.error(f"❌ Erro inesperado ao conectar MongoDB: {e}")
+            await client.admin.command("ping")
+        except PyMongoError as exc:
+            client.close()
+            logger.error("Falha ao conectar com MongoDB: %s", exc)
+            raise ConnectionFailure(f"Erro ao conectar com MongoDB: {exc}") from exc
+        except BaseException:
+            client.close()
             raise
+
+        self._client = client
+        self._database = client[database_name]
+        logger.info(
+            "MongoDB conectado: %s (pool: %s-%s)",
+            database_name,
+            min_pool_size,
+            max_pool_size,
+        )
     
     async def disconnect(self) -> None:
         """
         Fecha todas as conexões com MongoDB.
         """
-        if self._client:
-            try:
-                self._client.close()
-                self._client = None
-                self._database = None
-                logger.info("✅ MongoDB desconectado com sucesso")
-            except Exception as e:
-                logger.error(f"❌ Erro ao desconectar MongoDB: {e}")
+        if self._client is not None:
+            self._client.close()
+            self._client = None
+            self._database = None
+            logger.info("MongoDB desconectado.")
     
-    def get_database(self):
+    def get_database(self) -> AsyncIOMotorDatabase:
         """
         Retorna a instância do banco de dados.
         
@@ -106,7 +96,7 @@ class MongoDBConnection:
             )
         return self._database
     
-    def get_client(self):
+    def get_client(self) -> AsyncIOMotorClient:
         """
         Retorna o cliente MongoDB.
         

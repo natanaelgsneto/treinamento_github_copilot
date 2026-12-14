@@ -1,56 +1,23 @@
-"""
-Controller para operações de funcionários.
-
-Este módulo implementa o controller que faz a ponte entre os endpoints
-FastAPI e a camada de aplicação, transformando dados H        self.logger.info(f"Listando funcionários - Página: {filtros.page}, Tamanho: {filtros.size}")
-        
-        try:
-            # Executar caso de uso com apenas paginação (conforme refinamento)
-            lista_response = await self.coordinator.funcionario_service.listar_funcionarios(
-                departamento=None,
-                cargo=None,
-                ativo=None,
-                limite=filtros.size,
-                offset=(filtros.page - 1) * filtros.size if filtros.page > 1 else 0
-            )adas
-de casos de uso.
-"""
+"""Controller que conecta os endpoints HTTP aos serviços da aplicação."""
 
 import logging
-from typing import Optional, Dict, Any
 from datetime import datetime
 
 from app.application.coordinator import ApplicationCoordinator
 from app.application.dto.requests import (
     CriarFuncionarioRequest,
-    BuscarFuncionarioRequest,
-    ListarFuncionariosRequest,
-    AtualizarFuncionarioRequest,
     ExcluirFuncionarioRequest
 )
-from app.application.dto.responses import (
-    FuncionarioResponse,
-    ListarFuncionariosResponse
-)
-from app.application.exceptions import (
-    ApplicationException,
-    ValidationException,
-    BusinessRuleException,
-    ResourceNotFoundException,
-    DuplicateResourceException
-)
+from app.application.dto.responses import FuncionarioResponse
+from app.application.exceptions import ApplicationException
 from app.presentation.schemas import (
     FuncionarioCreateSchema,
     FuncionarioUpdateSchema,
     FuncionarioResponseSchema,
     FuncionarioListQuerySchema,
     FuncionarioListResponseSchema,
-    SuccessResponseSchema,
-    ErrorResponseSchema
+    SuccessResponseSchema
 )
-
-
-logger = logging.getLogger(__name__)
 
 
 class FuncionarioController:
@@ -101,14 +68,12 @@ class FuncionarioController:
             request = CriarFuncionarioRequest(
                 nome_completo=dados.nome_completo,
                 email=dados.email,
-                cpf=dados.cpf,
-                telefone=dados.telefone,
-                endereco=dados.endereco,
-                data_nascimento=dados.data_nascimento,
-                data_admissao=dados.data_admissao,
                 cargo=dados.cargo,
+                data_admissao=dados.data_admissao,
+                telefone=dados.telefone,
                 departamento=dados.departamento,
-                salario=dados.salario
+                salario=dados.salario,
+                ativo=dados.ativo,
             )
             
             # Executar caso de uso
@@ -129,9 +94,6 @@ class FuncionarioController:
         except ApplicationException as e:
             self.logger.error(f"Erro na criação do funcionário: {str(e)}")
             raise
-        except Exception as e:
-            self.logger.error(f"Erro inesperado na criação do funcionário: {str(e)}")
-            raise ApplicationException(f"Erro interno: {str(e)}")
     
     async def buscar_funcionario(
         self, 
@@ -168,9 +130,9 @@ class FuncionarioController:
         except ApplicationException as e:
             self.logger.error(f"Erro na busca do funcionário {funcionario_id}: {str(e)}")
             raise
-        except Exception as e:
-            self.logger.error(f"Erro inesperado na busca do funcionário {funcionario_id}: {str(e)}")
-            raise ApplicationException(f"Erro interno: {str(e)}")
+
+    async def email_disponivel(self, email: str) -> bool:
+        return await self.coordinator.funcionario_service.email_disponivel(email)
     
     async def listar_funcionarios(
         self, 
@@ -185,7 +147,13 @@ class FuncionarioController:
         Returns:
             Resposta com lista paginada de funcionários
         """
-        self.logger.info(f"Listando funcionários - Página: {filtros.page}, Tamanho: {filtros.size}, Departamento: {filtros.departamento}, Cargo: {filtros.cargo}")
+        self.logger.info(
+            "Listando funcionários - Skip: %s, Limit: %s, Departamento: %s, Cargo: %s",
+            filtros.skip,
+            filtros.limit,
+            filtros.departamento,
+            filtros.cargo,
+        )
         
         try:
             # Executar caso de uso com filtros opcionais
@@ -193,8 +161,8 @@ class FuncionarioController:
                 departamento=filtros.departamento,
                 cargo=filtros.cargo,
                 ativo=None,
-                limite=filtros.size,
-                offset=(filtros.page - 1) * filtros.size if filtros.page > 1 else 0
+                limite=filtros.limit,
+                offset=filtros.skip,
             )
             
             # Converter funcionários para schemas
@@ -224,9 +192,6 @@ class FuncionarioController:
         except ApplicationException as e:
             self.logger.error(f"Erro na listagem de funcionários: {str(e)}")
             raise
-        except Exception as e:
-            self.logger.error(f"Erro inesperado na listagem de funcionários: {str(e)}")
-            raise ApplicationException(f"Erro interno: {str(e)}")
     
     async def atualizar_funcionario(
         self, 
@@ -251,22 +216,24 @@ class FuncionarioController:
         self.logger.info(f"Atualizando funcionário: {funcionario_id}")
         
         try:
-            # Converter dados para dicionário (usando campos corretos)
-            update_data = {}
-            if dados.nome_completo is not None:
-                update_data['nome_completo'] = dados.nome_completo
-            if dados.telefone is not None:
-                update_data['telefone'] = dados.telefone
-            if dados.cargo is not None:
-                update_data['cargo'] = dados.cargo
-            if dados.departamento is not None:
-                update_data['departamento'] = dados.departamento
-            if dados.salario is not None:
-                update_data['salario'] = dados.salario
-            if dados.data_nascimento is not None:
-                update_data['data_nascimento'] = dados.data_nascimento
-            if dados.endereco is not None:
-                update_data['endereco'] = dados.endereco
+            update_fields = (
+                "nome_completo",
+                "telefone",
+                "cargo",
+                "departamento",
+                "salario",
+                "ativo",
+            )
+            update_data = {
+                field: (
+                    ""
+                    if field in {"telefone", "departamento"}
+                    and getattr(dados, field) is None
+                    else getattr(dados, field)
+                )
+                for field in update_fields
+                if field in dados.model_fields_set
+            }
             
             # Executar caso de uso com parâmetros individuais
             funcionario_response = await self.coordinator.funcionario_service.atualizar_funcionario(
@@ -288,9 +255,6 @@ class FuncionarioController:
         except ApplicationException as e:
             self.logger.error(f"Erro na atualização do funcionário {funcionario_id}: {str(e)}")
             raise
-        except Exception as e:
-            self.logger.error(f"Erro inesperado na atualização do funcionário {funcionario_id}: {str(e)}")
-            raise ApplicationException(f"Erro interno: {str(e)}")
     
     async def excluir_funcionario(self, funcionario_id: str) -> SuccessResponseSchema[Dict[str, Any]]:
         """
@@ -310,7 +274,10 @@ class FuncionarioController:
         
         try:
             request = ExcluirFuncionarioRequest(funcionario_id=funcionario_id)
-            await self.coordinator.funcionario_service.excluir_funcionario(request)
+            await self.coordinator.funcionario_service.excluir_funcionario(
+                request.funcionario_id,
+                request.exclusao_fisica,
+            )
             
             self.logger.info(f"Funcionário excluído com sucesso: {funcionario_id}")
             
@@ -327,9 +294,6 @@ class FuncionarioController:
         except ApplicationException as e:
             self.logger.error(f"Erro na exclusão do funcionário {funcionario_id}: {str(e)}")
             raise
-        except Exception as e:
-            self.logger.error(f"Erro inesperado na exclusão do funcionário {funcionario_id}: {str(e)}")
-            raise ApplicationException(f"Erro interno: {str(e)}")
     
     # ==========================================
     # MÉTODOS UTILITÁRIOS
@@ -350,61 +314,15 @@ class FuncionarioController:
             nome_completo=funcionario_response.nome_completo,
             email=funcionario_response.email,
             telefone=funcionario_response.telefone,
-            cpf=getattr(funcionario_response, 'cpf', None),
-            data_nascimento=getattr(funcionario_response, 'data_nascimento', None),
             data_admissao=funcionario_response.data_admissao,
             cargo=funcionario_response.cargo,
             departamento=funcionario_response.departamento,
-            endereco=getattr(funcionario_response, 'endereco', None),
             salario=funcionario_response.salario,
-            ativo=getattr(funcionario_response, 'ativo', False),
+            ativo=funcionario_response.ativo,
             created_at=funcionario_response.created_at,
             updated_at=funcionario_response.updated_at
         )
     
-    def _log_request_context(self, operation: str, **kwargs):
-        """
-        Loga contexto da requisição para debugging.
-        
-        Args:
-            operation: Nome da operação
-            **kwargs: Dados contextuais
-        """
-        self.logger.debug(f"Operação: {operation}", extra={
-            "operation": operation,
-            "context": kwargs,
-            "timestamp": datetime.utcnow().isoformat()
-        })
-    
-    async def health_check(self) -> Dict[str, Any]:
-        """
-        Verifica saúde do controller.
-        
-        Returns:
-            Dict com status de saúde
-        """
-        try:
-            # Testar acesso ao coordinator
-            if self.coordinator is None:
-                return {"status": "unhealthy", "message": "Coordinator não disponível"}
-            
-            # TODO: Adicionar mais verificações conforme necessário
-            
-            return {
-                "status": "healthy",
-                "message": "Controller funcionando normalmente",
-                "coordinator_available": True,
-                "timestamp": datetime.utcnow().isoformat()
-            }
-            
-        except Exception as e:
-            return {
-                "status": "unhealthy", 
-                "message": f"Erro no controller: {str(e)}",
-                "timestamp": datetime.utcnow().isoformat()
-            }
-
-
 # ==========================================
 # FACTORY PARA O CONTROLLER
 # ==========================================

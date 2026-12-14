@@ -17,6 +17,7 @@ from .exceptions import (
     FuncionarioAtivoEmProjetosException,
     DadosInvalidosException,
     CargoInvalidoException,
+    ErroOperacaoException,
 )
 
 __all__ = [
@@ -37,4 +38,5 @@ __all__ = [
     "FuncionarioAtivoEmProjetosException",
     "DadosInvalidosException",
     "CargoInvalidoException",
+    "ErroOperacaoException",
 ]

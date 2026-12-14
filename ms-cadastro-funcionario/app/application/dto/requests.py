@@ -14,14 +14,12 @@ class CriarFuncionarioRequest:
     """
     nome_completo: str
     email: str
-    cpf: Optional[str] = None
+    cargo: str
+    data_admissao: date
     telefone: Optional[str] = None
-    endereco: Optional[str] = None
-    data_nascimento: Optional[date] = None
-    cargo: Optional[str] = None
     departamento: Optional[str] = None
     salario: Optional[Decimal] = None
-    data_admissao: Optional[date] = None
+    ativo: bool = False
 
 
 @dataclass
@@ -50,15 +48,14 @@ class AtualizarFuncionarioRequest:
     DTO para request de atualização de funcionário.
     """
     funcionario_id: str
-    nome_completo: Optional[str] = None
-    cpf: Optional[str] = None
     email: Optional[str] = None
+    data_admissao: Optional[date] = None
+    nome_completo: Optional[str] = None
     telefone: Optional[str] = None
-    endereco: Optional[str] = None
-    data_nascimento: Optional[date] = None
     cargo: Optional[str] = None
     departamento: Optional[str] = None
     salario: Optional[Decimal] = None
+    ativo: Optional[bool] = None
 
 
 @dataclass

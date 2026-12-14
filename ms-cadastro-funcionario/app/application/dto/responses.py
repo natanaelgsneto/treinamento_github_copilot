@@ -37,8 +37,11 @@ class FuncionarioResponse:
         Returns:
             FuncionarioResponse: DTO com dados do funcionário
         """
+        if not funcionario.id:
+            raise ValueError("A resposta exige um funcionário persistido com ID.")
+
         return cls(
-            id=funcionario.id or "",
+            id=funcionario.id,
             nome_completo=funcionario.nome_completo,
             email=funcionario.email.value,
             cargo=funcionario.cargo.value,
