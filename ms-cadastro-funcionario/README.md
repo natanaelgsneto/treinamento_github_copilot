@@ -147,13 +147,16 @@ Os timeouts e limites do pool são carregados pelo `Settings`; a inicialização
 
 ```bash
 # Iniciar ambiente completo (API + MongoDB)
-docker-compose up -d
+docker compose up -d --build
 
 # Verificar se os serviços estão rodando
-docker-compose ps
+docker compose ps
 
 # Acompanhar logs da aplicação
-docker-compose logs -f app
+docker compose logs -f app
+
+# Validar a disponibilidade da API e do banco
+curl http://localhost:${API_PORT:-8007}/health
 ```
 
 Consulte a [referência completa de comandos Docker](COMANDOS_DOCKER.md) para iniciar, diagnosticar, limpar e manter o ambiente.

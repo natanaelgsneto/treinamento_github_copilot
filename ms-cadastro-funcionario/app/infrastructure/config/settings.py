@@ -9,8 +9,8 @@ import os
 import json
 import logging
 from functools import lru_cache
-from typing import List, Optional
-from pydantic_settings import BaseSettings
+from typing import Annotated, List, Optional
+from pydantic_settings import BaseSettings, NoDecode
 from pydantic import Field, validator
 
 
@@ -49,6 +49,10 @@ class Settings(BaseSettings):
     )
     DEBUG: bool = Field(default=False, description="Modo debug")
     LOG_LEVEL: str = Field(default="INFO", description="Nível de log")
+    CORS_ALLOWED_ORIGINS: Annotated[List[str], NoDecode] = Field(
+        default=["http://localhost:3000"],
+        description="Origens permitidas pelo CORS",
+    )
     
     
     # Configurações do MongoDB (para Docker Compose)
@@ -105,6 +109,12 @@ class Settings(BaseSettings):
             return v
         s = str(v).strip().lower()
         return s in {"1", "true", "yes", "y", "on"}
+
+    @validator("CORS_ALLOWED_ORIGINS", pre=True)
+    def parse_cors_origins(cls, v):
+        if isinstance(v, str):
+            return [origin.strip() for origin in v.split(",") if origin.strip()]
+        return v
     
     def is_development(self) -> bool:
         """Verifica se está em ambiente de desenvolvimento."""

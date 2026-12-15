@@ -130,9 +130,7 @@ class LoggingMiddleware(BaseHTTPMiddleware):
         log_data = {
             "correlation_id": correlation_id,
             "method": request.method,
-            "url": str(request.url),
             "path": request.url.path,
-            "query_params": dict(request.query_params),
             "client_ip": self._get_client_ip(request),
             "user_agent": request.headers.get("user-agent", ""),
             "timestamp": datetime.utcnow().isoformat(),

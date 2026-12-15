@@ -208,7 +208,6 @@ async def duplicate_resource_exception_handler(
         "path": request.url.path,
         "method": request.method,
         "duplicate_field": getattr(exc, 'field', 'unknown'),
-        "duplicate_value": getattr(exc, 'value', 'unknown')
     })
     
     error_response = ErrorResponseSchema(
@@ -353,7 +352,6 @@ async def pydantic_validation_exception_handler(
             "field": field_path,
             "message": error["msg"],
             "type": error["type"],
-            "value": error.get("input")
         })
     
     validation_error = ValidationErrorSchema(

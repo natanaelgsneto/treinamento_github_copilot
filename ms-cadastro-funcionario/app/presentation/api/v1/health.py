@@ -9,7 +9,7 @@ import time
 from datetime import datetime
 from typing import Dict, Any
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Request, status
 from fastapi.responses import JSONResponse
 
 from app.presentation.schemas import (
@@ -43,6 +43,7 @@ START_TIME = time.time()
     description="Verifica saúde geral da aplicação incluindo banco de dados e dependências"
 )
 async def health_check(
+    request: Request,
     health_deps: Dict[str, Any] = Depends(get_health_dependencies)
 ) -> HealthCheckResponseSchema:
     """
@@ -71,7 +72,7 @@ async def health_check(
         )
         
         # Verificar banco de dados
-        db_health = await _check_database_health()
+        db_health = await _check_database_health(request)
         
         # Status geral baseado nos componentes
         overall_status = HealthStatus.HEALTHY
@@ -153,7 +154,7 @@ async def liveness_probe() -> LivenessProbeSchema:
     summary="Readiness Probe",
     description="Verifica se a aplicação está pronta para receber requisições"
 )
-async def readiness_probe() -> ReadinessProbeSchema:
+async def readiness_probe(request: Request) -> ReadinessProbeSchema:
     """
     Endpoint de readiness probe para Kubernetes.
     
@@ -165,7 +166,7 @@ async def readiness_probe() -> ReadinessProbeSchema:
     """
     try:
         # Verificar banco de dados
-        db_ready = await _is_database_ready()
+        db_ready = await _is_database_ready(request)
         
         # TODO: Verificar outras dependências se existirem
         dependencies_ready = True
@@ -290,7 +291,7 @@ async def get_version() -> Dict[str, Any]:
 # FUNÇÕES AUXILIARES
 # ==========================================
 
-async def _check_database_health() -> DatabaseHealthSchema:
+async def _check_database_health(request: Request) -> DatabaseHealthSchema:
     """
     Verifica saúde do banco de dados MongoDB.
     
@@ -300,20 +301,19 @@ async def _check_database_health() -> DatabaseHealthSchema:
     start_time = time.time()
     
     try:
-        # TODO: Implementar verificação real do MongoDB
-        # Por enquanto, simulação
-        
-        # Simular tempo de resposta
+        infrastructure = getattr(request.app.state, "mongo", None)
+        if infrastructure is None:
+            raise RuntimeError("MongoDB não foi inicializado")
+        db_manager = infrastructure.get_database_manager()
+        health = await db_manager.health_check()
         response_time = (time.time() - start_time) * 1000
-        
+        status_value = HealthStatus.HEALTHY if health["status"] == "healthy" else HealthStatus.UNHEALTHY
         return DatabaseHealthSchema(
-            status=HealthStatus.HEALTHY,
-            message="Conexão com MongoDB funcionando normalmente",
+            status=status_value,
+            message="Conectividade com MongoDB verificada" if status_value == HealthStatus.HEALTHY else "MongoDB indisponível",
             response_time_ms=response_time,
             last_check=datetime.utcnow(),
-            connection_pool_size=10,
-            active_connections=3,
-            database_version="7.0.4"
+            details={key: value for key, value in health.items() if key not in {"status", "error"}},
         )
         
     except Exception as e:
@@ -327,7 +327,7 @@ async def _check_database_health() -> DatabaseHealthSchema:
         )
 
 
-async def _is_database_ready() -> bool:
+async def _is_database_ready(request: Request) -> bool:
     """
     Verifica se o banco de dados está pronto para receber conexões.
     
@@ -335,8 +335,10 @@ async def _is_database_ready() -> bool:
         True se o banco estiver pronto
     """
     try:
-        # TODO: Implementar verificação real
-        # Por enquanto, retorna True simulando conexão ok
+        infrastructure = getattr(request.app.state, "mongo", None)
+        if infrastructure is None:
+            return False
+        await infrastructure.get_database_manager().database.command("ping")
         return True
         
     except Exception:
@@ -382,7 +384,7 @@ async def _get_application_metrics() -> Dict[str, Any]:
     summary="Health Check Profundo",
     description="Verificação detalhada de todos os componentes (uso administrativo)"
 )
-async def deep_health_check() -> Dict[str, Any]:
+async def deep_health_check(request: Request) -> Dict[str, Any]:
     """
     Health check profundo para diagnósticos.
     
@@ -395,7 +397,7 @@ async def deep_health_check() -> Dict[str, Any]:
     try:
         # Coletar informações de todos os componentes
         app_metrics = await _get_application_metrics()
-        db_health = await _check_database_health()
+        db_health = await _check_database_health(request)
         
         return {
             "overall_status": "healthy",

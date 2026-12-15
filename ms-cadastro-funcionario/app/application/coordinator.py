@@ -175,22 +175,3 @@ class ApplicationCoordinatorFactory:
             await coordinator.initialize()
         
         return coordinator
-    
-    @staticmethod
-    async def create_for_testing(
-        funcionario_repository: AbstractFuncionarioRepository
-    ) -> ApplicationCoordinator:
-        """
-        Cria uma instância do ApplicationCoordinator para testes.
-        
-        Args:
-            funcionario_repository: Repositório mock para testes
-            
-        Returns:
-            Instância configurada para testes
-        """
-        # Para testes, podemos ter configurações específicas
-        coordinator = ApplicationCoordinator(funcionario_repository)
-        await coordinator.initialize()
-        
-        return coordinator

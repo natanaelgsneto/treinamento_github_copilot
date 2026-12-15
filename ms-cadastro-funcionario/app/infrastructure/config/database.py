@@ -8,14 +8,14 @@ from motor.motor_asyncio import AsyncIOMotorClient
 from app.infrastructure.config.settings import get_settings
 
 
-def get_database_config() -> Dict[str, Any]:
+def get_database_config(settings=None) -> Dict[str, Any]:
     """
     Retorna configurações do banco de dados baseadas em variáveis de ambiente.
     
     Returns:
         Dict com configurações do MongoDB
     """
-    settings = get_settings()
+    settings = settings or get_settings()
     return {
         "connection_string": settings.get_mongodb_connection_string(),
         "database_name": settings.DATABASE_NAME,

@@ -2,6 +2,7 @@
 
 import logging
 from datetime import datetime
+from typing import Any, Dict
 
 from app.application.coordinator import ApplicationCoordinator
 from app.application.dto.requests import (
