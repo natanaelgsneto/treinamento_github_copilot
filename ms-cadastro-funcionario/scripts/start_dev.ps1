@@ -1,100 +1,119 @@
-# Script PowerShell para iniciar ambiente de desenvolvimento
+﻿# Script PowerShell para iniciar ambiente de desenvolvimento
 # Executar com: .\scripts\start_dev.ps1
 
-Write-Host "🚀 Iniciando ambiente de desenvolvimento do Microserviço de Funcionários..." -ForegroundColor Green
+Write-Host "Iniciando ambiente de desenvolvimento do Microservico de Funcionarios..." -ForegroundColor Green
 
-# Verificar se Docker está rodando
+# Verificar se Docker esta rodando
 try {
     docker info | Out-Null
-    Write-Host "✅ Docker verificado com sucesso" -ForegroundColor Green
+    Write-Host "[OK] Docker verificado com sucesso" -ForegroundColor Green
 } catch {
-    Write-Host "❌ Docker não está rodando. Por favor, inicie o Docker primeiro." -ForegroundColor Red
+    Write-Host "[ERRO] Docker nao esta rodando. Por favor, inicie o Docker primeiro." -ForegroundColor Red
     exit 1
 }
 
 # Verificar Docker Compose
-if (!(Get-Command docker-compose -ErrorAction SilentlyContinue)) {
-    Write-Host "❌ Docker Compose não está instalado." -ForegroundColor Red
+$dockerCompose = $null
+if (Get-Command docker-compose -ErrorAction SilentlyContinue) {
+    $dockerCompose = "docker-compose"
+} elseif (docker compose version 2>$null) {
+    $dockerCompose = "docker compose"
+} else {
+    Write-Host "[ERRO] Docker Compose nao esta instalado." -ForegroundColor Red
     exit 1
 }
 
-# Copiar arquivo de ambiente se não existir
-if (!(Test-Path .env)) {
-    Write-Host "📝 Criando arquivo de configuração (.env)..." -ForegroundColor Yellow
-    Copy-Item .env.example .env
-    Write-Host "✅ Arquivo .env criado a partir do .env.example" -ForegroundColor Green
-    Write-Host "💡 Edite o arquivo .env se necessário" -ForegroundColor Cyan
-} else {
-    Write-Host "✅ Arquivo .env já existe" -ForegroundColor Green
+function Invoke-Compose {
+    param([Parameter(ValueFromRemainingArguments = $true)][string[]]$Args)
+    if ($dockerCompose -eq "docker-compose") {
+        & docker-compose @Args
+    } else {
+        & docker compose @Args
+    }
 }
 
-# Criar diretório de logs se não existir
+# Copiar arquivo de ambiente se nao existir
+if (!(Test-Path .env)) {
+    Write-Host "[INFO] Criando arquivo de configuracao (.env)..." -ForegroundColor Yellow
+    Copy-Item .env.example .env
+    Write-Host "[OK] Arquivo .env criado a partir do .env.example" -ForegroundColor Green
+    Write-Host "[INFO] Edite o arquivo .env se necessario" -ForegroundColor Cyan
+} else {
+    Write-Host "[OK] Arquivo .env ja existe" -ForegroundColor Green
+}
+
+# Criar diretorio de logs se nao existir
 if (!(Test-Path logs)) {
     New-Item -ItemType Directory -Path logs | Out-Null
 }
-Write-Host "✅ Diretório de logs verificado" -ForegroundColor Green
+Write-Host "[OK] Diretorio de logs verificado" -ForegroundColor Green
 
 # Parar containers existentes
-Write-Host "🛑 Parando containers existentes..." -ForegroundColor Yellow
-docker-compose down 2>$null
+Write-Host "[INFO] Parando containers existentes..." -ForegroundColor Yellow
+Invoke-Compose down 2>$null
 
 # Construir e iniciar containers
-Write-Host "🔨 Construindo e iniciando containers..." -ForegroundColor Yellow
-docker-compose up -d --build
+Write-Host "[INFO] Construindo e iniciando containers..." -ForegroundColor Yellow
+Invoke-Compose up -d --build
 
-# Aguardar serviços estarem prontos
-Write-Host "⏳ Aguardando serviços estarem prontos..." -ForegroundColor Yellow
+# Aguardar servicos estarem prontos
+Write-Host "[INFO] Aguardando servicos estarem prontos..." -ForegroundColor Yellow
 
 # Aguardar MongoDB
-Write-Host "  📊 Aguardando MongoDB..." -ForegroundColor Cyan
+Write-Host "  [INFO] Aguardando MongoDB..." -ForegroundColor Cyan
 $timeout = 60
 $counter = 0
 do {
     Start-Sleep 2
     $counter += 2
     if ($counter -ge $timeout) {
-        Write-Host "❌ Timeout aguardando MongoDB" -ForegroundColor Red
-        docker-compose logs mongodb
+        Write-Host "  [ERRO] Timeout aguardando MongoDB" -ForegroundColor Red
+        Invoke-Compose logs mongodb
         exit 1
     }
-} while (!(docker-compose exec -T mongodb mongosh --eval "db.adminCommand('ping')" 2>$null))
+} while (!(Invoke-Compose exec -T mongodb mongosh --eval "db.adminCommand('ping')" 2>$null))
 
-Write-Host "  ✅ MongoDB pronto" -ForegroundColor Green
+Write-Host "  [OK] MongoDB pronto" -ForegroundColor Green
 
-# Aguardar aplicação
-Write-Host "  🐍 Aguardando aplicação Python..." -ForegroundColor Cyan
+# Aguardar aplicacao
+Write-Host "  [INFO] Aguardando aplicacao Python..." -ForegroundColor Cyan
 $timeout = 60
 $counter = 0
+$apiPort = "8007"
+if (Test-Path .env) {
+    $portLine = Get-Content .env | Where-Object { $_ -match '^\s*API_PORT\s*=' } | Select-Object -First 1
+    if ($portLine) { $apiPort = ($portLine -split '=', 2)[1].Trim() }
+}
 do {
     Start-Sleep 2
     $counter += 2
     try {
-        $response = Invoke-WebRequest -Uri http://localhost:8000/health -UseBasicParsing -TimeoutSec 5
+        $response = Invoke-WebRequest -Uri "http://localhost:$apiPort/health" -UseBasicParsing -TimeoutSec 5
         if ($response.StatusCode -eq 200) { break }
     } catch {
         # Continuar tentando
     }
     if ($counter -ge $timeout) {
-        Write-Host "❌ Timeout aguardando aplicação" -ForegroundColor Red
-        docker-compose logs app
+        Write-Host "  [ERRO] Timeout aguardando aplicacao" -ForegroundColor Red
+        Invoke-Compose logs app
         exit 1
     }
 } while ($true)
 
-Write-Host "  ✅ Aplicação pronta" -ForegroundColor Green
+Write-Host "  [OK] Aplicacao pronta" -ForegroundColor Green
 
 Write-Host ""
-Write-Host "🎉 Ambiente de desenvolvimento iniciado com sucesso!" -ForegroundColor Green
+Write-Host "Ambiente de desenvolvimento iniciado com sucesso!" -ForegroundColor Green
 Write-Host ""
-Write-Host "📋 Informações importantes:" -ForegroundColor Cyan
-Write-Host "  🌐 Aplicação:     http://localhost:8000"
-Write-Host "  📚 Documentação:  http://localhost:8000/docs"
-Write-Host "  🔧 Health Check:  http://localhost:8000/health"
-Write-Host "  📊 MongoDB:       mongodb://localhost:27017"
+Write-Host "Informacoes importantes:" -ForegroundColor Cyan
+Write-Host "  Aplicacao:     http://localhost:$apiPort"
+Write-Host "  Documentacao:  http://localhost:$apiPort/docs"
+Write-Host "  Health Check:  http://localhost:$apiPort/health"
+Write-Host "  MongoDB:       mongodb://localhost:27017"
 Write-Host ""
-Write-Host "📖 Comandos úteis:" -ForegroundColor Cyan
-Write-Host "  docker-compose logs -f        # Ver logs em tempo real"
-Write-Host "  docker-compose logs app       # Ver logs da aplicação"
-Write-Host "  docker-compose logs mongodb   # Ver logs do MongoDB"
+Write-Host "Comandos uteis:" -ForegroundColor Cyan
+Write-Host "  docker compose logs -f        # Ver logs em tempo real"
+Write-Host "  docker compose logs app       # Ver logs da aplicacao"
+Write-Host "  docker compose logs mongodb   # Ver logs do MongoDB"
 Write-Host "  .\scripts\clean.ps1          # Limpar ambiente"
 Write-Host ""
