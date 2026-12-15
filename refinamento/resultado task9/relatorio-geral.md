@@ -91,3 +91,36 @@ flowchart LR
     K --> G
     L --> F
 ```
+
+## Relatório de testes e validações
+
+**Data da execução:** 2026-12-15
+
+### Resultado da suíte existente
+
+```mermaid
+pie showData
+    title Resultado dos testes (193 executados)
+    "Aprovados" : 193
+    "Falhos" : 0
+```
+
+Foram reportados 277 warnings pelo pytest. A suíte terminou com código de saída bem-sucedido.
+
+### Cobertura de código
+
+```mermaid
+pie showData
+    title Cobertura total da aplicação
+    "Coberto" : 60
+    "Não coberto" : 40
+```
+
+A cobertura foi de 60%, conforme o relatório do `pytest-cov`.
+
+### Outras validações
+
+- Sintaxe Python: válida em 13 módulos da aplicação.
+- Docker Compose: configuração válida; os serviços já estavam ativos e saudáveis.
+- Health checks e documentação: os endpoints `/health`, `/api/v1/health/`, `/api/v1/health/readiness` e `/docs` responderam HTTP 200.
+- `git diff --check`: passou; foi exibido apenas um aviso de finais de linha no `scripts/start_dev.ps1`.
