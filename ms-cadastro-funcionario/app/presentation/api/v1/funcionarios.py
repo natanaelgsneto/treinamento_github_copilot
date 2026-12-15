@@ -6,8 +6,8 @@ de funcionários, incluindo validações, filtros e paginação.
 """
 
 from typing import Optional, Dict, Any
-from fastapi import APIRouter, Depends, HTTPException, status, Query, Path
-from fastapi.responses import JSONResponse
+from fastapi import APIRouter, HTTPException, status, Query
+from pydantic import EmailStr, ValidationError
 
 from app.presentation.schemas import (
     FuncionarioCreateSchema,
@@ -15,17 +15,13 @@ from app.presentation.schemas import (
     FuncionarioResponseSchema,
     FuncionarioListQuerySchema,
     FuncionarioListResponseSchema,
-    SuccessResponseSchema,
-    ErrorResponseSchema
+    SuccessResponseSchema
 )
 from app.presentation.api.dependencies import (
     ValidObjectId,
-    PaginationParams,
     FuncionarioControllerDep
 )
-from app.presentation.api.controllers import FuncionarioController
 from app.application.exceptions import (
-    ApplicationException,
     ValidationException,
     BusinessRuleException,
     ResourceNotFoundException,
@@ -42,7 +38,7 @@ router = APIRouter(prefix="/funcionarios", tags=["Funcionários"])
 # ==========================================
 
 @router.post(
-    "/",
+    "",
     response_model=SuccessResponseSchema[FuncionarioResponseSchema],
     status_code=status.HTTP_201_CREATED,
     summary="Criar Funcionário",
@@ -57,17 +53,12 @@ router = APIRouter(prefix="/funcionarios", tags=["Funcionários"])
                         "message": "Funcionário criado com sucesso",
                         "data": {
                             "id": "507f1f77bcf86cd799439011",
-                            "nome": "João",
-                            "sobrenome": "Silva Santos",
+                            "nome_completo": "João Silva Santos",
                             "email": "joao.silva@empresa.com.br",
                             "telefone": "(11) 99999-9999",
-                            "cpf": "12345678901",
-                            "data_nascimento": "1990-05-15",
                             "data_admissao": "2020-01-15",
                             "cargo": "Desenvolvedor Pleno",
                             "departamento": "Tecnologia",
-                            "salario": 8500.00,
-                            "status": "ativo",
                             "ativo": False,
                             "created_at": "2024-01-15T10:30:00Z",
                             "updated_at": "2024-01-15T10:30:00Z"
@@ -79,7 +70,8 @@ router = APIRouter(prefix="/funcionarios", tags=["Funcionários"])
         },
         400: {"description": "Dados inválidos na requisição"},
         409: {"description": "Email já existe no sistema"},
-        422: {"description": "Erro de validação nos dados"}
+        422: {"description": "Erro de validação nos dados"},
+        500: {"description": "Erro interno inesperado"}
     }
 )
 async def criar_funcionario(
@@ -89,18 +81,9 @@ async def criar_funcionario(
     """
     Cria um novo funcionário no sistema.
     
-    **Validações aplicadas:**
-    - Email único no sistema
-    - CPF válido (algoritmo da Receita Federal)
-    - Telefone no formato brasileiro
-    - Idade mínima de 16 anos
-    - Salário dentro da faixa permitida
-    - Email corporativo obrigatório
+    **Campos obrigatórios:** nome_completo, email, cargo e data_admissao.
     
-    **Campos obrigatórios:**
-    - nome, sobrenome, email, cpf
-    - data_nascimento, data_admissao
-    - cargo, departamento, salario
+    Telefone e departamento são opcionais. O e-mail deve ser único.
     
     Args:
         funcionario_data: Dados do funcionário para criação
@@ -146,7 +129,7 @@ async def criar_funcionario(
 
 
 @router.get(
-    "/",
+    "",
     response_model=SuccessResponseSchema[FuncionarioListResponseSchema],
     status_code=status.HTTP_200_OK,
     summary="Listar Funcionários",
@@ -160,63 +143,85 @@ async def criar_funcionario(
                         "success": True,
                         "message": "25 funcionários encontrados",
                         "data": {
-                            "items": [
+                            "funcionarios": [
                                 {
                                     "id": "507f1f77bcf86cd799439011",
-                                    "nome": "João",
-                                    "sobrenome": "Silva Santos",
+                                    "nome_completo": "João Silva Santos",
                                     "email": "joao.silva@empresa.com.br",
                                     "cargo": "Desenvolvedor Pleno",
-                                    "departamento": "Tecnologia"
+                                    "data_admissao": "2023-01-15",
+                                    "departamento": "Tecnologia",
+                                    "ativo": False,
+                                    "created_at": "2024-01-15T10:00:00Z",
+                                    "updated_at": "2024-01-15T10:00:00Z"
                                 }
                             ],
                             "total": 25,
-                            "page": 1,
-                            "size": 20,
-                            "pages": 2
+                            "skip": 0,
+                            "limit": 10,
+                            "has_next": True
                         }
                     }
                 }
-            }
-        }
+            },
+        },
+        422: {"description": "Parâmetros de filtro ou paginação inválidos"},
+        500: {"description": "Erro interno inesperado"},
     }
 )
 async def listar_funcionarios(
     controller: FuncionarioControllerDep,
-    # Paginação
-    page: int = Query(
-        1, 
-        ge=1, 
-        description="Número da página (inicia em 1)",
-        example=1
+    # Paginação canônica
+    skip: Optional[int] = Query(
+        None,
+        ge=0,
+        description="Quantidade de registros a ignorar (padrão: 0)",
+        examples=[0],
     ),
-    size: int = Query(
-        10, 
-        ge=1, 
-        le=100, 
-        description="Itens por página (máximo 100)",
-        example=10
+    limit: Optional[int] = Query(
+        None,
+        ge=1,
+        le=100,
+        description="Quantidade máxima de registros (padrão: 10, máximo: 100)",
+        examples=[10],
+    ),
+    # Compatibilidade temporária com clientes existentes
+    page: Optional[int] = Query(
+        None,
+        ge=1,
+        deprecated=True,
+        description="Parâmetro legado; prefira skip/limit",
+        examples=[1],
+    ),
+    size: Optional[int] = Query(
+        None,
+        ge=1,
+        le=100,
+        deprecated=True,
+        description="Parâmetro legado; prefira skip/limit",
+        examples=[10],
     ),
     # Filtros opcionais
     departamento: Optional[str] = Query(
         None,
         max_length=50,
         description="Filtro por departamento (opcional)",
-        example="Tecnologia"
+        examples=["Tecnologia"]
     ),
     cargo: Optional[str] = Query(
         None,
         max_length=50,
         description="Filtro por cargo (opcional)",
-        example="Desenvolvedor Senior"
+        examples=["Desenvolvedor Senior"]
     )
 ) -> SuccessResponseSchema[FuncionarioListResponseSchema]:
     """
     Lista funcionários com paginação e filtros opcionais.
     
     **Paginação:**
-    - page: Página atual (início em 1)
-    - size: Itens por página (máximo 100)
+    - skip: Quantidade de registros a ignorar (padrão: 0)
+    - limit: Quantidade máxima de registros (padrão: 10, máximo: 100)
+    - page/size: Parâmetros legados, ainda aceitos temporariamente
     
     **Filtros opcionais:**
     - departamento: Filtra funcionários por departamento
@@ -224,8 +229,10 @@ async def listar_funcionarios(
     
     Args:
         controller: Controller injetado
-        page: Número da página
-        size: Tamanho da página
+        skip: Quantidade de registros a ignorar
+        limit: Quantidade máxima de registros
+        page: Número de página legado
+        size: Tamanho da página legado
         departamento: Filtro por departamento (opcional)
         cargo: Filtro por cargo (opcional)
         
@@ -233,19 +240,26 @@ async def listar_funcionarios(
         Lista paginada de funcionários
     """
     try:
-        # Construir schema de consulta com filtros
-        query_schema = FuncionarioListQuerySchema(
-            page=page,
-            size=size,
-            departamento=departamento,
-            cargo=cargo
-        )
+        # Construir schema de consulta com paginação e filtros.
+        query_values = {
+            key: value
+            for key, value in {
+                "skip": skip,
+                "limit": limit,
+                "page": page,
+                "size": size,
+                "departamento": departamento,
+                "cargo": cargo,
+            }.items()
+            if value is not None
+        }
+        query_schema = FuncionarioListQuerySchema(**query_values)
         
         return await controller.listar_funcionarios(query_schema)
         
-    except ValidationException as e:
+    except (ValidationException, ValidationError) as e:
         raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail={
                 "success": False,
                 "error": "INVALID_FILTERS",
@@ -263,7 +277,8 @@ async def listar_funcionarios(
     responses={
         200: {"description": "Funcionário encontrado"},
         400: {"description": "ID inválido"},
-        404: {"description": "Funcionário não encontrado"}
+        404: {"description": "Funcionário não encontrado"},
+        500: {"description": "Erro interno inesperado"}
     }
 )
 async def buscar_funcionario(
@@ -311,7 +326,8 @@ async def buscar_funcionario(
         200: {"description": "Funcionário atualizado com sucesso"},
         400: {"description": "Dados inválidos"},
         404: {"description": "Funcionário não encontrado"},
-        422: {"description": "Tentativa de alterar campos imutáveis"}
+        422: {"description": "Tentativa de alterar campos imutáveis"},
+        500: {"description": "Erro interno inesperado"}
     }
 )
 async def atualizar_funcionario(
@@ -323,11 +339,10 @@ async def atualizar_funcionario(
     Atualiza dados de um funcionário.
     
     **Campos imutáveis (não podem ser alterados):**
-    - email, cpf, data_nascimento, data_admissao
+    - email e data_admissao
     
     **Campos atualizáveis:**
-    - nome, sobrenome, telefone
-    - cargo, departamento, salario, status
+    - nome_completo, telefone, cargo, departamento, salário e ativo
     
     **Validações mantidas:**
     - Todos os validadores aplicados na criação
@@ -386,7 +401,8 @@ async def atualizar_funcionario(
         204: {"description": "Funcionário excluído com sucesso"},
         400: {"description": "ID inválido"},
         404: {"description": "Funcionário não encontrado"},
-        409: {"description": "Funcionário ativo em projetos - exclusão não permitida"}
+        409: {"description": "Funcionário ativo em projetos - exclusão não permitida"},
+        500: {"description": "Erro interno inesperado"}
     }
 )
 async def excluir_funcionario(
@@ -396,9 +412,8 @@ async def excluir_funcionario(
     """
     Exclui um funcionário do sistema.
     
-    **Regras de negócio:**
+    **Regra de negócio:**
     - Funcionários ativos em projetos não podem ser excluídos
-    - Exclusão é lógica inicialmente, física após período
     
     **Validações:**
     - ID deve ser válido
@@ -457,7 +472,7 @@ async def excluir_funcionario(
 )
 async def validar_email_unico(
     controller: FuncionarioControllerDep,
-    email: str = Query(..., description="Email para validar")
+    email: EmailStr = Query(..., description="Email para validar")
 ) -> Dict[str, Any]:
     """
     Valida se um email está disponível para uso.
@@ -471,25 +486,17 @@ async def validar_email_unico(
     Returns:
         Resultado da validação
     """
-    try:
-        # Tentar buscar funcionário com este email
-        query = FuncionarioListQuerySchema(page=1, size=1)
-        # TODO: Implementar busca por email específico
-        
-        return {
-            "success": True,
-            "email": email,
-            "disponivel": True,  # TODO: Implementar lógica real
-            "message": "Email disponível para uso"
-        }
-        
-    except Exception as e:
-        return {
-            "success": False,
-            "email": email,
-            "disponivel": False,
-            "message": str(e)
-        }
+    disponivel = await controller.email_disponivel(str(email))
+    return {
+        "success": True,
+        "email": str(email),
+        "disponivel": disponivel,
+        "message": (
+            "Email disponível para uso"
+            if disponivel
+            else "Email já está cadastrado"
+        ),
+    }
 
 
 @router.post(
@@ -510,23 +517,12 @@ async def validar_cpf(
     Returns:
         Resultado da validação
     """
-    try:
-        from app.application.validators import CPFValidator
-        
-        validator = CPFValidator()
-        cpf_valido = validator.validate(cpf)
-        
-        return {
-            "success": True,
-            "cpf": cpf,
-            "valido": cpf_valido,
-            "message": "CPF válido" if cpf_valido else "CPF inválido"
-        }
-        
-    except Exception as e:
-        return {
-            "success": False,
-            "cpf": cpf,
-            "valido": False,
-            "message": str(e)
-        }
+    from app.application.validators import CPFValidator
+
+    cpf_valido = CPFValidator().validate(cpf)
+    return {
+        "success": True,
+        "cpf": cpf,
+        "valido": cpf_valido,
+        "message": "CPF válido" if cpf_valido else "CPF inválido",
+    }

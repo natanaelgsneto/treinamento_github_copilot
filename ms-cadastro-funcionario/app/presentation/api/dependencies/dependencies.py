@@ -6,12 +6,14 @@ para fornecer instâncias de controllers, coordinators e validadores.
 """
 
 from typing import Annotated
-from fastapi import Depends, Path, HTTPException, status
+from fastapi import Depends, Path, HTTPException, Request, status
 import re
 
 from app.application.coordinator import ApplicationCoordinator, ApplicationCoordinatorFactory
 from app.infrastructure.database.connection import MongoDBConnection
+from app.infrastructure.dependencies import MongoInfrastructure
 from app.infrastructure.repositories.funcionario_repository_impl import FuncionarioRepositoryImpl
+from app.domain.repositories.funcionario_repository import AbstractFuncionarioRepository
 from app.presentation.api.controllers.funcionario_controller import FuncionarioController
 
 
@@ -50,15 +52,15 @@ def validate_object_id(funcionario_id: str = Path(..., description="ID único do
 
 
 def validate_pagination_params(
-    page: int = 1,
-    size: int = 20
+    skip: int = 0,
+    limit: int = 10
 ) -> dict:
     """
-    Valida e normaliza parâmetros de paginação.
+    Valida os parâmetros de paginação.
     
     Args:
-        page: Número da página (mínimo 1)
-        size: Tamanho da página (1-100)
+        skip: Quantidade de registros a ignorar
+        limit: Quantidade máxima de registros (1-100)
         
     Returns:
         Dict com parâmetros validados
@@ -66,32 +68,31 @@ def validate_pagination_params(
     Raises:
         HTTPException: Se parâmetros inválidos
     """
-    if page < 1:
+    if skip < 0:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail={
                 "success": False,
-                "error": "INVALID_PAGE",
-                "message": "Número da página deve ser pelo menos 1",
-                "received_page": page
+                "error": "INVALID_SKIP",
+                "message": "Skip deve ser maior ou igual a zero",
+                "received_skip": skip
             }
         )
     
-    if size < 1 or size > 100:
+    if limit < 1 or limit > 100:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail={
                 "success": False,
-                "error": "INVALID_PAGE_SIZE",
-                "message": "Tamanho da página deve estar entre 1 e 100",
-                "received_size": size
+                "error": "INVALID_LIMIT",
+                "message": "Limit deve estar entre 1 e 100",
+                "received_limit": limit
             }
         )
     
     return {
-        "page": page,
-        "size": size,
-        "skip": (page - 1) * size
+        "skip": skip,
+        "limit": limit,
     }
 
 
@@ -99,21 +100,22 @@ def validate_pagination_params(
 # DEPENDÊNCIAS DE INFRAESTRUTURA
 # ==========================================
 
-async def get_mongodb_connection():
+async def get_mongodb_connection(request: Request):
     """
     Fornece conexão com MongoDB já inicializada.
     
     Returns:
         AsyncIOMotorDatabase: Instância do banco de dados
     """
-    from app.infrastructure.dependencies import get_database_dependency
-    
-    return await get_database_dependency()
+    infrastructure = getattr(request.app.state, "mongo", None)
+    if not isinstance(infrastructure, MongoInfrastructure):
+        raise RuntimeError("Infraestrutura MongoDB não foi inicializada.")
+    return infrastructure.get_database()
 
 
 async def get_funcionario_repository(
-    database = Depends(get_mongodb_connection)
-) -> FuncionarioRepositoryImpl:
+    request: Request,
+) -> AbstractFuncionarioRepository:
     """
     Fornece repositório de funcionário configurado.
     
@@ -123,7 +125,12 @@ async def get_funcionario_repository(
     Returns:
         Instância do repositório
     """
-    return FuncionarioRepositoryImpl(database)
+    repository_factory = getattr(request.app.state, "repository_factory", None)
+    if repository_factory is not None:
+        return repository_factory()
+
+    database = await get_mongodb_connection(request)
+    return FuncionarioRepositoryImpl(database["funcionarios"])
 
 
 # ==========================================
@@ -131,7 +138,7 @@ async def get_funcionario_repository(
 # ==========================================
 
 async def get_application_coordinator(
-    repository: Annotated[FuncionarioRepositoryImpl, Depends(get_funcionario_repository)]
+    repository: Annotated[AbstractFuncionarioRepository, Depends(get_funcionario_repository)]
 ) -> ApplicationCoordinator:
     """
     Fornece coordinator de aplicação configurado.
@@ -192,10 +199,12 @@ async def get_health_dependencies() -> dict:
     import time
     from datetime import datetime
     
+    from app.infrastructure.config.settings import get_settings
+    settings = get_settings()
     return {
         "start_time": time.time(),
         "version": "1.0.0",
-        "environment": "development",  # TODO: Pegar do config
+        "environment": settings.ENVIRONMENT,
         "timestamp": datetime.utcnow(),
         "memory_usage": psutil.virtual_memory().percent,
         "cpu_usage": psutil.cpu_percent(interval=1)

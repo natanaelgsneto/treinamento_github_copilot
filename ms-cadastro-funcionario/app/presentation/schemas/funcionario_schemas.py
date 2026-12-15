@@ -6,8 +6,8 @@ para as operações CRUD de funcionários.
 """
 
 from datetime import date, datetime
-from typing import List, Optional
-from pydantic import Field, field_validator, model_validator, EmailStr
+from typing import Any, List, Optional
+from pydantic import ConfigDict, Field, field_validator, model_validator
 from decimal import Decimal
 
 from .base import BaseSchema, TimestampMixin, PaginationMixin
@@ -24,72 +24,55 @@ class FuncionarioCreateSchema(BaseSchema):
     
     nome_completo: str = Field(
         ...,
-        min_length=2,
         max_length=100,
         description="Nome completo do funcionário (mínimo 2 palavras)",
-        example="João Silva Santos"
+        examples=["João Silva Santos"]
     )
     
-    email: EmailStr = Field(
+    email: str = Field(
         ...,
+        max_length=254,
         description="Email único do funcionário",
-        example="joao.santos@company.com"
+        examples=["joao.santos@company.com"],
+        json_schema_extra={"format": "email"},
     )
     
     cargo: str = Field(
         ...,
-        min_length=1,
         max_length=50,
         description="Cargo do funcionário",
-        example="Desenvolvedor Senior"
+        examples=["Desenvolvedor Senior"]
     )
     
     data_admissao: date = Field(
         ...,
         description="Data de admissão do funcionário",
-        example="2023-01-15"
+        examples=["2023-01-15"]
     )
     
     telefone: Optional[str] = Field(
         None,
         max_length=20,
         description="Telefone no formato brasileiro",
-        example="(11) 99999-9999"
-    )
-    
-    cpf: Optional[str] = Field(
-        None,
-        min_length=11,
-        max_length=14,
-        description="CPF do funcionário (opcional, somente números ou formatado)",
-        example="12345678901"
+        examples=["(11) 99999-9999"]
     )
     
     departamento: Optional[str] = Field(
         None,
         max_length=50,
         description="Departamento do funcionário",
-        example="Tecnologia"
-    )
-    
-    data_nascimento: Optional[date] = Field(
-        None,
-        description="Data de nascimento do funcionário",
-        example="1985-03-20"
-    )
-    
-    endereco: Optional[str] = Field(
-        None,
-        max_length=200,
-        description="Endereço completo do funcionário",
-        example="Rua das Flores, 123 - São Paulo, SP"
+        examples=["Tecnologia"]
     )
     
     salario: Optional[Decimal] = Field(
         None,
-        ge=0,
         description="Salário do funcionário",
-        example=5000.00
+        examples=[5000.00]
+    )
+
+    ativo: bool = Field(
+        False,
+        description="Indica se o funcionário está ativo em projetos"
     )
     
     # Validadores customizados
@@ -108,8 +91,8 @@ class FuncionarioCreateSchema(BaseSchema):
     @field_validator('email')
     @classmethod
     def validar_email(cls, v: str) -> str:
-        """Valida e normaliza email."""
-        return CustomValidators.validar_email_corporativo(str(v))
+        """Valida e normaliza email usando o value object do domínio."""
+        return CustomValidators.normalizar_email(v)
     
     @field_validator('cargo')
     @classmethod
@@ -129,24 +112,16 @@ class FuncionarioCreateSchema(BaseSchema):
         """Valida data de admissão."""
         return CustomValidators.validar_data_admissao(v)
     
-    @field_validator('data_nascimento')
-    @classmethod
-    def validar_data_nascimento(cls, v: Optional[date]) -> Optional[date]:
-        """Valida data de nascimento."""
-        return CustomValidators.validar_data_nascimento(v)
-    
     @field_validator('salario')
     @classmethod
     def validar_salario(cls, v: Optional[Decimal]) -> Optional[Decimal]:
         """Valida salário."""
         if v is None:
             return None
-        salario_validado = CustomValidators.validar_salario(v)
-        return Decimal(str(salario_validado)) if salario_validado else None
+        return CustomValidators.validar_salario(v)
     
-    class Config:
-        """Configuração do schema com exemplo completo."""
-        json_schema_extra = {
+    model_config = ConfigDict(
+        json_schema_extra={
             "example": {
                 "nome_completo": "João Silva Santos",
                 "email": "joao.santos@company.com",
@@ -154,11 +129,10 @@ class FuncionarioCreateSchema(BaseSchema):
                 "data_admissao": "2023-01-15",
                 "telefone": "(11) 99999-9999",
                 "departamento": "Tecnologia",
-                "data_nascimento": "1985-03-20",
-                "endereco": "Rua das Flores, 123 - São Paulo, SP",
                 "salario": 5000.00
             }
         }
+    )
 
 
 class FuncionarioUpdateSchema(BaseSchema):
@@ -171,52 +145,41 @@ class FuncionarioUpdateSchema(BaseSchema):
     
     nome_completo: Optional[str] = Field(
         None,
-        min_length=2,
         max_length=100,
         description="Nome completo do funcionário",
-        example="João Silva Santos"
+        examples=["João Silva Santos"]
     )
     
     cargo: Optional[str] = Field(
         None,
-        min_length=1,
         max_length=50,
         description="Cargo do funcionário",
-        example="Tech Lead"
+        examples=["Tech Lead"]
     )
     
     telefone: Optional[str] = Field(
         None,
         max_length=20,
-        description="Telefone no formato brasileiro",
-        example="(11) 88888-8888"
+        description="Telefone no formato brasileiro; envie null para removê-lo",
+        examples=["(11) 88888-8888"]
     )
     
     departamento: Optional[str] = Field(
         None,
         max_length=50,
-        description="Departamento do funcionário",
-        example="Arquitetura"
-    )
-    
-    data_nascimento: Optional[date] = Field(
-        None,
-        description="Data de nascimento do funcionário",
-        example="1985-03-20"
-    )
-    
-    endereco: Optional[str] = Field(
-        None,
-        max_length=200,
-        description="Endereço completo do funcionário",
-        example="Av. Paulista, 456 - São Paulo, SP"
+        description="Departamento do funcionário; envie null para removê-lo",
+        examples=["Arquitetura"]
     )
     
     salario: Optional[Decimal] = Field(
         None,
-        ge=0,
         description="Salário do funcionário",
-        example=6000.00
+        examples=[6000.00]
+    )
+
+    ativo: Optional[bool] = Field(
+        None,
+        description="Indica se o funcionário está ativo em projetos"
     )
     
     # Validadores customizados (similares ao create, mas para campos opcionais)
@@ -244,24 +207,17 @@ class FuncionarioUpdateSchema(BaseSchema):
         """Valida e normaliza departamento."""
         return CustomValidators.normalizar_departamento(v)
     
-    @field_validator('data_nascimento')
-    @classmethod
-    def validar_data_nascimento(cls, v: Optional[date]) -> Optional[date]:
-        """Valida data de nascimento."""
-        return CustomValidators.validar_data_nascimento(v)
-    
     @field_validator('salario')
     @classmethod
     def validar_salario(cls, v: Optional[Decimal]) -> Optional[Decimal]:
         """Valida salário."""
         if v is None:
             return None
-        salario_validado = CustomValidators.validar_salario(v)
-        return Decimal(str(salario_validado)) if salario_validado else None
+        return CustomValidators.validar_salario(v)
     
     @model_validator(mode='before')
     @classmethod
-    def validar_campos_imutaveis(cls, values):
+    def validar_campos_imutaveis(cls, values: Any) -> Any:
         """
         Valida que campos imutáveis não estão sendo alterados.
         
@@ -287,7 +243,7 @@ class FuncionarioUpdateSchema(BaseSchema):
     
     @model_validator(mode='before')
     @classmethod
-    def validar_pelo_menos_um_campo(cls, values):
+    def validar_pelo_menos_um_campo(cls, values: Any) -> Any:
         """
         Valida que pelo menos um campo foi fornecido para atualização.
         
@@ -301,23 +257,39 @@ class FuncionarioUpdateSchema(BaseSchema):
             ValueError: Se nenhum campo foi fornecido
         """
         if isinstance(values, dict):
-            # Remove None values para verificar se há campos válidos
-            campos_validos = {k: v for k, v in values.items() if v is not None}
-            
-            if not campos_validos:
+            campos_mutaveis = {
+                "nome_completo",
+                "cargo",
+                "telefone",
+                "departamento",
+                "salario",
+                "ativo",
+            }
+            campos_fornecidos = campos_mutaveis.intersection(values)
+            campos_com_valor = [
+                campo for campo in campos_fornecidos
+                if values[campo] is not None
+            ]
+            campos_removiveis = campos_fornecidos.intersection(
+                {"telefone", "departamento"}
+            )
+
+            if not campos_fornecidos or (
+                not campos_com_valor and not campos_removiveis
+            ):
                 raise ValueError("Pelo menos um campo deve ser fornecido para atualização")
         
         return values
     
-    class Config:
-        """Configuração do schema com exemplo de atualização."""
-        json_schema_extra = {
+    model_config = ConfigDict(
+        json_schema_extra={
             "example": {
                 "cargo": "Tech Lead",
                 "departamento": "Arquitetura",
                 "salario": 6000.00
             }
         }
+    )
 
 
 class FuncionarioResponseSchema(BaseSchema, TimestampMixin):
@@ -331,82 +303,63 @@ class FuncionarioResponseSchema(BaseSchema, TimestampMixin):
     id: str = Field(
         ...,
         description="ID único do funcionário",
-        example="60d5ecb74b24c3b3d8f8e1a2"
+        examples=["60d5ecb74b24c3b3d8f8e1a2"]
     )
     
     nome_completo: str = Field(
         ...,
         description="Nome completo do funcionário",
-        example="João Silva Santos"
+        examples=["João Silva Santos"]
     )
     
     email: str = Field(
         ...,
         description="Email do funcionário",
-        example="joao.santos@company.com"
+        examples=["joao.santos@company.com"]
     )
     
     cargo: str = Field(
         ...,
         description="Cargo do funcionário",
-        example="Desenvolvedor Senior"
+        examples=["Desenvolvedor Senior"]
     )
     
     data_admissao: date = Field(
         ...,
         description="Data de admissão",
-        example="2023-01-15"
+        examples=["2023-01-15"]
     )
     
     telefone: Optional[str] = Field(
         None,
         description="Telefone formatado",
-        example="(11) 99999-9999"
-    )
-    
-    cpf: Optional[str] = Field(
-        None,
-        description="CPF do funcionário",
-        example="12345678901"
+        examples=["(11) 99999-9999"]
     )
     
     departamento: Optional[str] = Field(
         None,
         description="Departamento do funcionário",
-        example="Tecnologia"
-    )
-    
-    data_nascimento: Optional[date] = Field(
-        None,
-        description="Data de nascimento",
-        example="1985-03-20"
-    )
-    
-    endereco: Optional[str] = Field(
-        None,
-        description="Endereço completo",
-        example="Rua das Flores, 123 - São Paulo, SP"
+        examples=["Tecnologia"]
     )
     
     salario: Optional[Decimal] = Field(
         None,
         description="Salário do funcionário",
-        example=5000.00
+        examples=[5000.00]
     )
     
     ativo: bool = Field(
         False,
         description="Indica se o funcionário está ativo",
-        example=False
+        examples=[False]
     )
     
     # Campos de timestamp herdados de TimestampMixin
     # created_at: datetime
     # updated_at: datetime
     
-    class Config:
-        """Configuração do schema com exemplo completo de resposta."""
-        json_schema_extra = {
+    model_config = ConfigDict(
+        json_schema_extra={
             "example": {
                 "id": "60d5ecb74b24c3b3d8f8e1a2",
                 "nome_completo": "João Silva Santos",
@@ -415,14 +368,13 @@ class FuncionarioResponseSchema(BaseSchema, TimestampMixin):
                 "data_admissao": "2023-01-15",
                 "telefone": "(11) 99999-9999",
                 "departamento": "Tecnologia",
-                "data_nascimento": "1985-03-20",
-                "endereco": "Rua das Flores, 123 - São Paulo, SP",
                 "salario": 5000.00,
                 "ativo": False,
                 "created_at": "2024-01-15T10:00:00Z",
                 "updated_at": "2024-01-15T10:00:00Z"
             }
         }
+    )
 
 
 class FuncionarioListQuerySchema(BaseSchema):
@@ -432,61 +384,89 @@ class FuncionarioListQuerySchema(BaseSchema):
     Define parâmetros de paginação e filtros opcionais.
     """
     
-    page: int = Field(
-        1,
-        ge=1,
-        description="Número da página (inicia em 1)",
-        example=1
+    skip: int = Field(
+        0,
+        ge=0,
+        description="Quantidade de registros a ignorar",
+        examples=[0]
     )
     
-    size: int = Field(
+    limit: int = Field(
         10,
         ge=1,
         le=100,
-        description="Tamanho da página",
-        example=10
+        description="Quantidade máxima de registros retornados",
+        examples=[10]
     )
+
+    page: int = Field(1, ge=1, deprecated=True, exclude=True)
+    size: int = Field(10, ge=1, le=100, deprecated=True, exclude=True)
     
     departamento: Optional[str] = Field(
         None,
         max_length=50,
         description="Filtro por departamento (opcional)",
-        example="Tecnologia"
+        examples=["Tecnologia"]
     )
     
     cargo: Optional[str] = Field(
         None,
         max_length=50,
         description="Filtro por cargo (opcional)",
-        example="Desenvolvedor"
+        examples=["Desenvolvedor"]
     )
+
+    @field_validator('departamento')
+    @classmethod
+    def normalizar_departamento(cls, value: Optional[str]) -> Optional[str]:
+        return CustomValidators.normalizar_departamento(value)
+
+    @field_validator('cargo')
+    @classmethod
+    def normalizar_cargo(cls, value: Optional[str]) -> Optional[str]:
+        return CustomValidators.normalizar_cargo(value) if value else None
+
+    @model_validator(mode="after")
+    def aplicar_paginacao_legada(self) -> "FuncionarioListQuerySchema":
+        campos_fornecidos = self.model_fields_set
+        usa_legado = bool({"page", "size"} & campos_fornecidos)
+        usa_atual = bool({"skip", "limit"} & campos_fornecidos)
+
+        if usa_legado and usa_atual:
+            raise ValueError("Use skip/limit ou page/size, não ambos")
+
+        if usa_legado:
+            object.__setattr__(self, "skip", (self.page - 1) * self.size)
+            object.__setattr__(self, "limit", self.size)
+
+        return self
     
-    class Config:
-        """Configuração do schema com exemplos de consulta."""
-        json_schema_extra = {
+    model_config = ConfigDict(
+        json_schema_extra={
             "examples": [
                 {
-                    "page": 1,
-                    "size": 10
+                    "skip": 0,
+                    "limit": 10
                 },
                 {
-                    "page": 1,
-                    "size": 20,
+                    "skip": 0,
+                    "limit": 20,
                     "departamento": "Tecnologia"
                 },
                 {
-                    "page": 1,
-                    "size": 10,
+                    "skip": 0,
+                    "limit": 10,
                     "cargo": "Desenvolvedor Senior"
                 },
                 {
-                    "page": 2,
-                    "size": 15,
+                    "skip": 15,
+                    "limit": 15,
                     "departamento": "RH",
                     "cargo": "Analista"
                 }
             ]
         }
+    )
 
 
 class FuncionarioListResponseSchema(BaseSchema, PaginationMixin):
@@ -507,9 +487,8 @@ class FuncionarioListResponseSchema(BaseSchema, PaginationMixin):
     # limit: int
     # has_next: bool
     
-    class Config:
-        """Configuração do schema com exemplo de listagem."""
-        json_schema_extra = {
+    model_config = ConfigDict(
+        json_schema_extra={
             "example": {
                 "funcionarios": [
                     {
@@ -531,6 +510,7 @@ class FuncionarioListResponseSchema(BaseSchema, PaginationMixin):
                 "has_next": True
             }
         }
+    )
 
 
 class FuncionarioDeleteSchema(BaseSchema):
@@ -541,20 +521,20 @@ class FuncionarioDeleteSchema(BaseSchema):
     deleted_id: str = Field(
         ...,
         description="ID do funcionário excluído",
-        example="60d5ecb74b24c3b3d8f8e1a2"
+        examples=["60d5ecb74b24c3b3d8f8e1a2"]
     )
     
     deleted_at: datetime = Field(
         default_factory=datetime.utcnow,
         description="Timestamp da exclusão",
-        example="2024-01-15T10:30:00Z"
+        examples=["2024-01-15T10:30:00Z"]
     )
     
-    class Config:
-        """Configuração do schema com exemplo de exclusão."""
-        json_schema_extra = {
+    model_config = ConfigDict(
+        json_schema_extra={
             "example": {
                 "deleted_id": "60d5ecb74b24c3b3d8f8e1a2",
                 "deleted_at": "2024-01-15T10:30:00Z"
             }
         }
+    )

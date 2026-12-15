@@ -33,7 +33,7 @@ Este microserviço faz parte da migração do sistema monolítico da TechNovaMBA
 - ✅ Consulta de funcionários com filtros por departamento e cargo
 - ✅ Atualização de dados (exceto email e data de admissão - campos imutáveis)
 - ✅ Exclusão controlada (funcionários ativos em projetos não podem ser excluídos)
-- ✅ Validações de entrada robustas (CPF, telefone, email, salário)
+- ✅ Validação de entrada para os campos da história de usuário
 - ✅ Documentação automática da API (Swagger/OpenAPI)
 - ✅ Logging estruturado em JSON
 - ✅ Health checks para monitoramento
@@ -45,9 +45,9 @@ Este microserviço faz parte da migração do sistema monolítico da TechNovaMBA
 - **Email único**: Não é possível cadastrar dois funcionários com o mesmo email
 - **Campos imutáveis**: Email e data de admissão não podem ser alterados após criação
 - **Exclusão controlada**: Funcionários com `ativo: true` não podem ser excluídos
-- **Validação de telefone**: Formato brasileiro com validação de celular (9º dígito)
-- **Validação de CPF**: Formato e dígitos verificadores válidos
-- **Validação de salário**: Deve ser positivo quando informado
+- **Campos obrigatórios**: Nome completo, email, cargo e data de admissão
+- **Campos opcionais**: Telefone e departamento
+- **Status de projeto**: Funcionários com `ativo: true` não podem ser excluídos
 
 ## 🏗 Arquitetura
 
@@ -126,38 +126,40 @@ cp .env.example .env
 nano .env
 ```
 
-**Arquivo .env padrão:**
+**Variáveis disponíveis no `.env.example`:**
 ```bash
-# Database
-MONGODB_URL=mongodb://mongodb:27017
+MONGODB_URL=mongodb://localhost:27017
 DATABASE_NAME=funcionarios_db
-
-# API Configuration
+MONGODB_MAX_POOL_SIZE=10
+MONGODB_MIN_POOL_SIZE=1
+MONGODB_MAX_IDLE_TIME_MS=30000
+MONGODB_CONNECT_TIMEOUT_MS=5000
+MONGODB_SERVER_SELECTION_TIMEOUT_MS=5000
 API_HOST=0.0.0.0
 API_PORT=8000
-API_VERSION=v1
-
-# Environment
 ENVIRONMENT=development
 LOG_LEVEL=INFO
-DEBUG=false
-
-# CORS
-ALLOWED_ORIGINS=*
 ```
+
+Os timeouts e limites do pool são carregados pelo `Settings`; a inicialização verifica a conexão e garante os índices únicos de email e os índices usados na listagem.
 
 ### 3. Executar com Docker (Recomendado)
 
 ```bash
 # Iniciar ambiente completo (API + MongoDB)
-docker-compose up -d
+docker compose up -d --build
 
 # Verificar se os serviços estão rodando
-docker-compose ps
+docker compose ps
 
 # Acompanhar logs da aplicação
-docker-compose logs -f app
+docker compose logs -f app
+
+# Validar a disponibilidade da API e do banco
+curl http://localhost:${API_PORT:-8007}/health
 ```
+
+Consulte a [referência completa de comandos Docker](COMANDOS_DOCKER.md) para iniciar, diagnosticar, limpar e manter o ambiente.
 
 ### 4. Executar Localmente (Alternativo)
 
@@ -174,7 +176,7 @@ sudo apt-get update && sudo apt-get install -y mongodb-org
 sudo systemctl start mongod
 
 # Executar aplicação
-uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+uvicorn main:app --reload --host 0.0.0.0 --port 8000
 ```
 
 ### 5. Verificar Instalação
@@ -246,23 +248,22 @@ curl -X POST "http://localhost:8000/api/v1/funcionarios" \
     "cargo": "Desenvolvedor Senior",
     "data_admissao": "2024-01-15",
     "telefone": "(11) 99999-9999",
-    "departamento": "Tecnologia",
-    "salario": 8500.00,
-    "data_nascimento": "1985-03-20"
+    "departamento": "Tecnologia"
   }'
 ```
 
 **2. Listar Funcionários com Filtros:**
 ```bash
 # Todos os funcionários (paginado)
-curl "http://localhost:8000/api/v1/funcionarios?page=1&size=10"
+curl "http://localhost:8000/api/v1/funcionarios?skip=0&limit=10"
 
 # Filtrar por departamento
 curl "http://localhost:8000/api/v1/funcionarios?departamento=Tecnologia"
 
 # Filtrar por cargo e departamento
-curl "http://localhost:8000/api/v1/funcionarios?cargo=Desenvolvedor&departamento=RH&page=1&size=5"
+curl "http://localhost:8000/api/v1/funcionarios?cargo=Desenvolvedor&departamento=RH&skip=0&limit=5"
 ```
+Os parâmetros legados `page` e `size` continuam aceitos temporariamente; prefira `skip` e `limit`.
 
 **3. Buscar por ID:**
 ```bash
@@ -275,8 +276,8 @@ curl -X PUT "http://localhost:8000/api/v1/funcionarios/60d5ecb74b24c3b3d8f8e1a2"
   -H "Content-Type: application/json" \
   -d '{
     "cargo": "Tech Lead",
-    "salario": 12000.00,
-    "departamento": "Arquitetura"
+    "departamento": "Arquitetura",
+    "ativo": true
   }'
 ```
 
@@ -355,7 +356,7 @@ docker-compose exec app bash      # Acessar container da aplicação
 docker-compose exec mongodb mongosh # Acessar MongoDB
 
 # Desenvolvimento local
-uvicorn app.main:app --reload     # Executar com auto-reload
+uvicorn main:app --reload         # Executar com auto-reload
 python -m pytest                 # Executar testes (futuro)
 black app/                        # Formatação de código
 isort app/                        # Organizar imports
@@ -401,8 +402,8 @@ python -m debugpy --listen 0.0.0.0:5678 --wait-for-client -m uvicorn app.main:ap
 class FuncionarioPorSalarioQuerySchema(BaseSchema):
     salario_min: Optional[float] = Field(None, ge=0)
     salario_max: Optional[float] = Field(None, ge=0)
-    page: int = Field(1, ge=1)
-    size: int = Field(10, ge=1, le=100)
+    skip: int = Field(0, ge=0)
+    limit: int = Field(10, ge=1, le=100)
 ```
 
 **b) Criar Caso de Uso (application/use_cases/):**
@@ -420,8 +421,8 @@ class ListarFuncionariosPorSalarioUseCase:
         funcionarios = await self.funcionario_repository.listar_por_faixa_salario(
             salario_min=request.salario_min,
             salario_max=request.salario_max,
-            skip=(request.page - 1) * request.size,
-            limit=request.size
+            skip=request.skip,
+            limit=request.limit
         )
         
         return FuncionarioListResponse(funcionarios=funcionarios)
@@ -463,8 +464,8 @@ async def listar_funcionarios_por_salario(
     request = ListarFuncionariosPorSalarioRequest(
         salario_min=query.salario_min,
         salario_max=query.salario_max,
-        page=query.page,
-        size=query.size
+        skip=query.skip,
+        limit=query.limit
     )
     
     resultado = await self.coordinator.listar_funcionarios_por_salario_use_case.execute(request)

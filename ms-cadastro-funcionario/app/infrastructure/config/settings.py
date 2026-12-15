@@ -9,8 +9,8 @@ import os
 import json
 import logging
 from functools import lru_cache
-from typing import List, Optional
-from pydantic_settings import BaseSettings
+from typing import Annotated, List, Optional
+from pydantic_settings import BaseSettings, NoDecode
 from pydantic import Field, validator
 
 
@@ -36,6 +36,11 @@ class Settings(BaseSettings):
         default="funcionarios_db",
         description="Nome do banco de dados"
     )
+    MONGODB_MAX_POOL_SIZE: int = Field(default=10, ge=1)
+    MONGODB_MIN_POOL_SIZE: int = Field(default=1, ge=0)
+    MONGODB_MAX_IDLE_TIME_MS: int = Field(default=30000, ge=0)
+    MONGODB_CONNECT_TIMEOUT_MS: int = Field(default=5000, gt=0)
+    MONGODB_SERVER_SELECTION_TIMEOUT_MS: int = Field(default=5000, gt=0)
     
     # Configurações de Ambiente
     ENVIRONMENT: str = Field(
@@ -44,6 +49,10 @@ class Settings(BaseSettings):
     )
     DEBUG: bool = Field(default=False, description="Modo debug")
     LOG_LEVEL: str = Field(default="INFO", description="Nível de log")
+    CORS_ALLOWED_ORIGINS: Annotated[List[str], NoDecode] = Field(
+        default=["http://localhost:3000"],
+        description="Origens permitidas pelo CORS",
+    )
     
     
     # Configurações do MongoDB (para Docker Compose)
@@ -86,12 +95,26 @@ class Settings(BaseSettings):
             raise ValueError("Port must be between 1 and 65535")
         return v
 
+    @validator("MONGODB_MIN_POOL_SIZE")
+    def validate_min_pool_size(cls, v, values):
+        """Impede que o tamanho mínimo exceda o máximo do pool."""
+        max_pool_size = values.get("MONGODB_MAX_POOL_SIZE", 10)
+        if v > max_pool_size:
+            raise ValueError("MONGODB_MIN_POOL_SIZE cannot exceed MONGODB_MAX_POOL_SIZE")
+        return v
+
     @validator("DEBUG", pre=True)
     def coerce_debug(cls, v):
         if isinstance(v, bool):
             return v
         s = str(v).strip().lower()
         return s in {"1", "true", "yes", "y", "on"}
+
+    @validator("CORS_ALLOWED_ORIGINS", pre=True)
+    def parse_cors_origins(cls, v):
+        if isinstance(v, str):
+            return [origin.strip() for origin in v.split(",") if origin.strip()]
+        return v
     
     def is_development(self) -> bool:
         """Verifica se está em ambiente de desenvolvimento."""

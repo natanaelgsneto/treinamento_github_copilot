@@ -63,8 +63,12 @@ class Email:
         """
         if not email or not isinstance(email, str):
             return False
-        
-        return bool(cls.EMAIL_PATTERN.match(email.strip()))
+
+        normalized = email.strip()
+        if ".." in normalized:
+            return False
+
+        return bool(cls.EMAIL_PATTERN.fullmatch(normalized))
     
     def __str__(self) -> str:
         return self._value
@@ -127,7 +131,11 @@ class TiposCargo(Enum):
     @classmethod
     def is_valid(cls, valor: str) -> bool:
         """Verifica se um cargo é válido."""
-        return valor in cls.get_all_values()
+        if not isinstance(valor, str):
+            return False
+
+        normalized = valor.strip().casefold()
+        return any(cargo.casefold() == normalized for cargo in cls.get_all_values())
 
 
 class Cargo:

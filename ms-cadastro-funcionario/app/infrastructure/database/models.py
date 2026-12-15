@@ -5,6 +5,7 @@ from typing import Dict, Any, Optional
 from datetime import datetime, date
 from decimal import Decimal
 from bson import ObjectId
+from bson.errors import InvalidId
 
 from app.domain.entities.funcionario import Funcionario
 from app.domain.entities.value_objects import Email, Cargo, Telefone
@@ -64,7 +65,10 @@ class FuncionarioModel:
         
         # Se tem ID, incluir (para updates)
         if funcionario.id:
-            document["_id"] = ObjectId(funcionario.id)
+            try:
+                document["_id"] = ObjectId(funcionario.id)
+            except (TypeError, ValueError, InvalidId):
+                document["_id"] = funcionario.id
         
         return document
     
@@ -102,7 +106,10 @@ class FuncionarioModel:
                 return field_value
         
         data_admissao = convert_date_field(document["data_admissao"], is_date_only=True)
-        created_at = convert_date_field(document["created_at"], is_date_only=False)
+        created_at = convert_date_field(
+            document.get("created_at"),
+            is_date_only=False,
+        ) or datetime.now()
         updated_at = convert_date_field(document.get("updated_at"), is_date_only=False)
         
         # Suporte a data_nascimento
@@ -119,12 +126,10 @@ class FuncionarioModel:
         # Converter salário com suporte a string e número
         salario = None
         if document.get("salario") is not None:
-            try:
-                salario = Decimal(str(document["salario"]))
-            except (ValueError, TypeError):
-                salario = None
+            salario = Decimal(str(document["salario"]))
         
         funcionario = Funcionario(
+            id=str(document["_id"]) if document.get("_id") else None,
             nome_completo=nome_completo,
             email=email,
             cargo=cargo,
@@ -132,7 +137,7 @@ class FuncionarioModel:
             telefone=telefone,
             departamento=document.get("departamento"),
             salario=salario,
-            ativo=document.get("ativo", document.get("ativo", True)),
+            ativo=document.get("ativo", False),
             created_at=created_at,
             updated_at=updated_at
         )
@@ -207,6 +212,13 @@ class FuncionarioModel:
                 set_operations["salario"] = float(funcionario.salario)
             else:
                 unset_operations["salario"] = ""
+
+        if "updated_at" not in set_operations:
+            set_operations["updated_at"] = (
+                funcionario.updated_at
+                if funcionario.updated_at
+                else datetime.now()
+            )
         
         # Construir documento de update
         update_doc = {}

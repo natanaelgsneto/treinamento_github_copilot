@@ -1,106 +1,92 @@
-"""
-Ponto de entrada principal do Microserviço de Cadastro de Funcionários
-
-Este módulo configura e inicializa a aplicação FastAPI com configurações
-centralizadas e logging estruturado.
-"""
+"""Composição principal da aplicação FastAPI."""
 
 import logging
 from contextlib import asynccontextmanager
+from typing import AsyncGenerator, Callable, Optional
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-import uvicorn
+from fastapi.middleware.gzip import GZipMiddleware
 
-from app.infrastructure.config.settings import get_settings
+from app.infrastructure.config.settings import Settings, get_settings
+from app.infrastructure.dependencies import MongoInfrastructure
+from app.domain.repositories.funcionario_repository import AbstractFuncionarioRepository
+from app.presentation.api.middleware.exception_handler import get_exception_handlers
+from app.presentation.api.middleware.logging_middleware import LoggingMiddleware
+from app.presentation.api.v1 import configure_api_routes
+from app.shared.logging import setup_logging
+
+
+logger = logging.getLogger(__name__)
 
 
 @asynccontextmanager
-async def lifespan(app: FastAPI):
-    """
-    Gerencia o ciclo de vida da aplicação FastAPI.
-    
-    Executa ações de inicialização e finalização da aplicação.
-    """
-    settings = get_settings()
-    
-    # Startup
-    logging.info("🚀 Iniciando Microserviço de Cadastro de Funcionários...")
-    logging.info(f"📊 Ambiente: {settings.ENVIRONMENT}")
-    logging.info(f"🔧 Debug: {settings.DEBUG}")
-    
-    # Futuro: Inicializar conexões de banco, criar índices, etc.
-    
-    yield
-    
-    # Shutdown
-    logging.info("🛑 Finalizando Microserviço de Cadastro de Funcionários...")
+async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
+    infrastructure: MongoInfrastructure = app.state.mongo
+    try:
+            await infrastructure.initialize()
+            logger.info("Serviço iniciado; MongoDB e índices inicializados")
+            yield
+    except BaseException:
+            await infrastructure.shutdown()
+            raise
+    finally:
+            await infrastructure.shutdown()
+            logger.info("Serviço finalizado; recursos MongoDB liberados")
 
 
-def create_app() -> FastAPI:
-    """
-    Factory para criar e configurar a instância do FastAPI.
-    
-    Returns:
-        FastAPI: Instância configurada da aplicação
-    """
-    settings = get_settings()
-    
-    # Configurar logging
-    settings.setup_logging()
-    
+def create_app(
+    settings: Optional[Settings] = None,
+    mongo_factory: Optional[Callable[[], MongoInfrastructure]] = None,
+    repository_factory: Optional[Callable[[], AbstractFuncionarioRepository]] = None,
+) -> FastAPI:
+    """Cria uma aplicação configurável sem estado global de infraestrutura."""
+    resolved_settings = settings or get_settings()
+    setup_logging()
+
     app = FastAPI(
-        title="Microserviço de Cadastro de Funcionários",
-        description="API para gerenciamento de funcionários da TechNovaMBA Solutions",
-        version="1.0.0",
-        docs_url="/docs",
-        redoc_url="/redoc",
-        openapi_url="/openapi.json",
-        lifespan=lifespan
+            title="Microserviço de Cadastro de Funcionários",
+            description="API para gerenciamento de funcionários da TechNovaMBA Solutions",
+            version="1.0.0",
+            contact={"name": "TechNovaMBA Solutions", "email": "tech@technovamba.com.br"},
+            docs_url="/docs",
+            redoc_url="/redoc",
+            openapi_url="/openapi.json",
+            lifespan=lifespan,
     )
-    
-    # Configuração de CORS
+
+    app.state.settings = resolved_settings
+    app.state.mongo = (
+        mongo_factory()
+        if mongo_factory
+        else MongoInfrastructure(settings=resolved_settings)
+    )
+    app.state.repository_factory = repository_factory
+
     app.add_middleware(
-        CORSMiddleware,
-        allow_origins=["*"],
-        allow_credentials=True,
-        allow_methods=["GET", "POST", "PUT", "DELETE"],
-        allow_headers=["*"],
+            CORSMiddleware,
+            allow_origins=(
+                ["*"] if resolved_settings.is_development()
+                else resolved_settings.CORS_ALLOWED_ORIGINS
+            ),
+            allow_credentials=True,
+            allow_methods=["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
+            allow_headers=["*"],
     )
-    
-    @app.get("/health", tags=["Health"])
-    async def health_check():
-        """
-        Endpoint de health check da aplicação.
-        
-        Returns:
-            dict: Status da aplicação e informações de sistema
-        """
-        return {
-            "status": "healthy",
-            "service": "ms-cadastro-funcionario",
-            "version": "1.0.0",
-            "environment": settings.ENVIRONMENT,
-            "database": {
-                "type": "MongoDB",
-                "status": "connected"  # Futuro: verificar conexão real
-            }
-        }
-    
+    app.add_middleware(GZipMiddleware, minimum_size=1000)
+    app.add_middleware(
+            LoggingMiddleware,
+            log_requests=True,
+            log_responses=True,
+            log_body=False,
+            log_headers=False,
+    )
+
+    for exception_type, handler in get_exception_handlers().items():
+            app.add_exception_handler(exception_type, handler)
+
+    configure_api_routes(app)
     return app
 
 
-# Instância da aplicação
 app = create_app()
-
-
-if __name__ == "__main__":
-    # Configuração para execução local
-    settings = get_settings()
-    
-    uvicorn.run(
-        "main:app",
-        host=settings.API_HOST,
-        port=settings.API_PORT,
-        reload=settings.is_development(),
-        log_level=settings.LOG_LEVEL.lower()
-    )

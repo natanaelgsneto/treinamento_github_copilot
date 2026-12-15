@@ -149,7 +149,8 @@ class CriarFuncionarioUseCase:
 ```python
 # FastAPI dependency system
 def get_funcionario_controller() -> FuncionarioController:
-    repository = FuncionarioRepositoryImpl(get_database())
+    collection = get_database()["funcionarios"]
+    repository = FuncionarioRepositoryImpl(collection)
     use_case = CriarFuncionarioUseCase(repository)
     return FuncionarioController(use_case)
 ```

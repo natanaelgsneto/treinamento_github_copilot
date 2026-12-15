@@ -5,8 +5,8 @@ Este módulo centraliza todos os routers da API versão 1,
 configurando prefixos, tags e middleware específicos.
 """
 
-from fastapi import APIRouter
-from fastapi.responses import RedirectResponse
+from fastapi import APIRouter, Request
+from fastapi.responses import JSONResponse, RedirectResponse
 
 from app.presentation.api.v1 import funcionarios, health
 
@@ -85,6 +85,19 @@ def configure_api_routes(app):
     
     # Health check na raiz também
     @app.get("/health", include_in_schema=False, tags=["Sistema"])
-    async def root_health():
-        """Health check básico na raiz."""
-        return {"status": "healthy", "service": "ms-cadastro-funcionario"}
+    async def root_health(request: Request):
+        """Health check básico baseado na conexão real."""
+        infrastructure = getattr(request.app.state, "mongo", None)
+        if infrastructure is None:
+            return JSONResponse(
+                status_code=503,
+                content={"status": "unhealthy", "service": "ms-cadastro-funcionario"},
+            )
+        try:
+            await infrastructure.get_database_manager().database.command("ping")
+            return {"status": "healthy", "service": "ms-cadastro-funcionario"}
+        except Exception:
+            return JSONResponse(
+                status_code=503,
+                content={"status": "unhealthy", "service": "ms-cadastro-funcionario"},
+            )

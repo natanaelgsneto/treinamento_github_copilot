@@ -8,7 +8,7 @@ fornecendo configurações comuns e funcionalidades compartilhadas.
 import json
 from datetime import datetime, date
 from typing import Any, Dict
-from pydantic import BaseModel, ConfigDict, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 from decimal import Decimal
 
 
@@ -182,14 +182,22 @@ class TimestampMixin(BaseModel):
     Mixin para schemas que possuem timestamps de criação e atualização.
     """
     
-    created_at: datetime
-    updated_at: datetime
+    created_at: datetime = Field(
+        ...,
+        description="Data e hora em que o registro foi criado",
+        examples=["2024-01-15T10:00:00Z"],
+    )
+    updated_at: datetime = Field(
+        ...,
+        description="Data e hora da última atualização do registro",
+        examples=["2024-01-15T10:00:00Z"],
+    )
     
-    class Config:
-        """Configuração específica para o mixin de timestamps."""
-        json_encoders = {
-            datetime: lambda v: v.isoformat() + "Z" if v else None
+    model_config = ConfigDict(
+        json_encoders={
+            datetime: lambda value: value.isoformat() + "Z" if value else None
         }
+    )
 
 
 class PaginationMixin(BaseModel):
@@ -197,10 +205,30 @@ class PaginationMixin(BaseModel):
     Mixin para schemas que possuem metadados de paginação.
     """
     
-    total: int
-    skip: int
-    limit: int
-    has_next: bool
+    total: int = Field(
+        ...,
+        ge=0,
+        description="Quantidade total de registros encontrados",
+        examples=[25],
+    )
+    skip: int = Field(
+        ...,
+        ge=0,
+        description="Quantidade de registros ignorados antes da página atual",
+        examples=[0],
+    )
+    limit: int = Field(
+        ...,
+        ge=1,
+        le=100,
+        description="Quantidade máxima de registros por página",
+        examples=[10],
+    )
+    has_next: bool = Field(
+        ...,
+        description="Indica se há outra página de resultados",
+        examples=[True],
+    )
     
     @property
     def current_page(self) -> int:

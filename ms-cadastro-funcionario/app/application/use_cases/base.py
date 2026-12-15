@@ -45,12 +45,10 @@ class UseCase(ABC, Generic[TRequest, TResponse]):
         Adiciona logging automático antes e depois da execução.
         """
         self.logger.info(f"Executando {self.__class__.__name__}")
-        self.logger.debug(f"Request: {request}")
         
         try:
             response = await self.execute(request)
             self.logger.info(f"Caso de uso {self.__class__.__name__} executado com sucesso")
-            self.logger.debug(f"Response: {response}")
             return response
             
         except Exception as e:

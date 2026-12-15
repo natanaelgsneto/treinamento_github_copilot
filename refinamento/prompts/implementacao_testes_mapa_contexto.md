@@ -1,526 +1,200 @@
-# 🧪 Geração de Testes Unitários - ms-cadastro-funcionario
+# Testes Unitários — ms-cadastro-funcionario
 
-> **📋 Regra Fundamental:** Este documento orienta a criação de **APENAS TESTES UNITÁRIOS**. Para qualquer interação com banco de dados, utilize **MOCKS** - nunca acesse recursos externos reais.
+> **Objetivo:** orientar a criação e manutenção de testes unitários isolados para o microserviço, respeitando a arquitetura e as APIs existentes no projeto.
 
-## 🎯 Objetivo
+## Regras de isolamento
 
-Criar uma suíte completa de **testes unitários isolados** para o ms-cadastro-funcionario, garantindo:
+- Testar apenas código do processo; não conectar a MongoDB, rede, serviços externos ou containers.
+- Não iniciar Uvicorn nem Docker durante os testes.
+- Mockar o repositório ao testar casos de uso e mockar a coleção Motor ao testar o repositório.
+- Usar `unittest.mock.AsyncMock` para métodos assíncronos e verificar chamadas com `assert_awaited_*`.
+- Usar `monkeypatch` para variáveis de ambiente em testes de configuração.
+- Seguir Arrange–Act–Assert, usar nomes descritivos e parametrizar cenários relacionados.
+- **“Sem I/O” significa sem I/O externo.** Pytest e coverage podem criar artefatos locais, como `.coverage`, `.pytest_cache` e `htmlcov`.
 
-- ✅ **Cobertura por camada** seguindo Clean Architecture
-- ✅ **Zero dependências externas** (sem DB, rede, disco)
-- ✅ **Mocks obrigatórios** para Motor/MongoDB
-- ✅ **Validação de regras de negócio** sem I/O real
+## Estrutura existente
 
-## ⚠️ Restrições Importantes
+Não recrie arquivos ou diretórios que já existem. A suíte unitária atual está organizada assim:
 
-- ❌ **NUNCA** conectar com MongoDB real
-- ❌ **NUNCA** subir Uvicorn ou Docker nos testes
-- ❌ **NUNCA** fazer I/O (disco, rede, banco)
-- ✅ **SEMPRE** usar AsyncMock para operações assíncronas
-- ✅ **SEMPRE** mockar repositórios e dependências externas
-- ✅ **APENAS** testes unitários isolados
-
-## 📁 Estrutura de Arquivos
-
-```
+```text
 tests/
-├── unit/                     # 🧪 Apenas testes unitários
-│   ├── domain/              # 🏗️ Entidades, VOs, exceções
-│   ├── application/         # ⚙️ Casos de uso (com mocks)
-│   ├── infrastructure/      # 🗄️ Repositórios (com AsyncMock)
-│   ├── presentation/        # 🌐 Routers, schemas (dependências mockadas)
-│   └── shared/              # 🔧 Utilitários, adapters
-├── conftest.py              # ⚙️ Fixtures globais
-├── factories.py             # 🏭 Fábricas de dados de teste
-├── mocks.py                 # 🎭 Mocks de repositórios e casos de uso
-├── pytest.ini               # ⚙️ Configuração do pytest
-└── .coveragerc              # 📊 Configuração de cobertura
+├── unit/
+│   ├── application/
+│   ├── domain/
+│   ├── infrastructure/
+│   └── presentation/
+├── conftest.py
+├── factories.py
+└── mocks.py
 ```
 
-## 🛠️ Stack e Ferramentas
+Há também testes em `tests/application/`; mantenha-os fora da execução quando a tarefa exigir estritamente apenas `tests/unit/`.
 
-**Ferramentas obrigatórias:**
-- `pytest` + `pytest-asyncio` + `pytest-mock`
-- `unittest.mock.AsyncMock` para **todos os métodos assíncronos**
-- `monkeypatch` para variáveis de ambiente
-- **AAA Pattern** (Arrange-Act-Assert)
-- **Nomes descritivos** + docstrings curtas
-- `@pytest.mark.parametrize` para múltiplos cenários
-## ⚙️ Configurações Iniciais
+## Ferramentas e configuração
 
-### 📄 pytest.ini
-```ini
-[pytest]
-addopts = -q --maxfail=1 --disable-warnings --strict-markers --cov=app --cov-report=term-missing
-markers =
-    asyncio: marks tests as needing an asyncio event loop
-```
+O projeto já declara `pytest`, `pytest-asyncio`, `pytest-cov` e `httpx` em `requirements/dev.txt`. `AsyncMock` e `MagicMock` vêm da biblioteca padrão. `pytest-mock` não está declarado e só deve ser adicionado se um teste realmente precisar do fixture `mocker`.
 
-### 📊 .coveragerc
-```ini
-[report]
-omit =
-  venv/*
-  __pycache__/*
-  tests/*
-  app/main.py
-```
+`pytest.ini` já configura cobertura, `strict-markers` e `asyncio_mode = auto`; `.coveragerc` já configura os relatórios. **Não substitua esses arquivos por configurações simplificadas.** Com `asyncio_mode = auto`, não é necessário criar uma fixture `anyio_backend` para os testes que usam `pytest-asyncio`.
 
-## 🏗️ Arquivos de Suporte
+## APIs reais do projeto
 
-### 🔧 conftest.py
-> **Centraliza fixtures globais com foco em MOCKS**
+Use estes nomes ao escrever testes; não invente uma API paralela:
+
+- Domínio: `Funcionario`, `Email`, `Cargo`, `Telefone` e `DadosInvalidosException`.
+- Fábricas existentes: `tests.factories.create_valid_funcionario` e `tests.factories.create_valid_create_schema`.
+- Schemas de apresentação: `FuncionarioCreateSchema` e `FuncionarioUpdateSchema`, em `app.presentation.schemas.funcionario_schemas`.
+- Casos de uso: `CriarFuncionarioUseCase`, `BuscarFuncionarioUseCase`, `ListarFuncionariosUseCase`, `AtualizarFuncionarioUseCase` e `ExcluirFuncionarioUseCase`. Eles recebem requests de `app.application.dto.requests` e expõem `execute(request)`.
+- Repositório: `FuncionarioRepositoryImpl(collection)` implementa `salvar`, `buscar_por_id`, `buscar_por_email`, `listar_todos`, `listar_por_filtros`, `atualizar`, `excluir` e operações de contagem.
+- Exceções da aplicação incluem `ValidationException`, `BusinessRuleException`, `ResourceNotFoundException` e `DuplicateResourceException`.
+- Endpoints de funcionários usam o router em `app.presentation.api.v1.funcionarios`; o prefixo do router API v1 é `/api/v1`.
+
+IDs comuns são suficientes em testes puros de domínio ou aplicação. Testes do repositório que consultam, atualizam ou excluem por ID devem usar strings válidas de `bson.ObjectId`, pois a implementação converte esses IDs antes de consultar o MongoDB.
+
+## Fixtures e mocks
+
+### Configuração por ambiente
+
+Atualize a fixture `env_vars` existente em `tests/conftest.py` se um teste de configuração precisar de variáveis isoladas. Os nomes lidos por `Settings` são `MONGODB_URL` e `DATABASE_NAME` (além das configurações `MONGODB_*` definidas em `app.infrastructure.config.settings`). Como `get_settings()` é cacheado, limpe o cache antes e depois do teste:
 
 ```python
-
 import pytest
-from unittest.mock import AsyncMock, patch
 
-# 🔄 Define o backend para testes assíncronos
-# pytest-asyncio utiliza esta fixture para gerenciar loops de eventos
-@pytest.fixture(scope="session")
-def anyio_backend():
-    return "asyncio"
+from app.infrastructure.config.settings import get_settings
 
-# 🌍 Simula variáveis de ambiente (OBRIGATÓRIO para Motor)
-# NUNCA usar URIs reais de banco em testes unitários
+
 @pytest.fixture
 def env_vars(monkeypatch):
-    monkeypatch.setenv("MONGO_URI", "mongodb://fake-test-uri:27017")
-    monkeypatch.setenv("DB_NAME", "fake-test-database")
+    monkeypatch.setenv("MONGODB_URL", "mongodb://fake-test-uri:27017")
+    monkeypatch.setenv("DATABASE_NAME", "fake-test-database")
+    monkeypatch.setenv("ENVIRONMENT", "testing")
+    get_settings.cache_clear()
+    yield
+    get_settings.cache_clear()
+```
 
-# 🎭 Mock da coleção do Motor (ESSENCIAL para testes de infraestrutura)
-# Substitui COMPLETAMENTE a conexão real com o DB
+Esses valores não substituem mocks: nenhum teste deve criar um cliente Motor usando essa URI.
+
+### Coleção Motor
+
+`find()` do Motor é síncrono e retorna um cursor. O encadeamento `sort()`, `skip()` e `limit()` também é síncrono; `to_list()` é assíncrono. Portanto, não configure `find` como `AsyncMock`.
+
+```python
+import pytest
+from unittest.mock import AsyncMock, MagicMock, Mock
+
+
 @pytest.fixture
 def motor_collection_mock():
-    """
-    ⚠️ IMPORTANTE: Este mock substitui TODA interação com MongoDB.
-    Nunca permita que testes acessem banco real.
-    """
-    mock_collection = AsyncMock()
-    # Configura todos os métodos assíncronos do Motor
-    mock_collection.find_one = AsyncMock(return_value=None)
-    mock_collection.insert_one = AsyncMock(return_value=None)
-    mock_collection.update_one = AsyncMock(return_value=None)
-    mock_collection.delete_one = AsyncMock(return_value=None)
-    mock_collection.find = AsyncMock(return_value=[])
-    return mock_collection
+    collection = MagicMock()
+    collection.find_one = AsyncMock(return_value=None)
+    collection.insert_one = AsyncMock()
+    collection.update_one = AsyncMock()
+    collection.delete_one = AsyncMock()
+    collection.count_documents = AsyncMock(return_value=0)
+
+    cursor = MagicMock()
+    cursor.sort.return_value = cursor
+    cursor.skip.return_value = cursor
+    cursor.limit.return_value = cursor
+    cursor.to_list = AsyncMock(return_value=[])
+    collection.find = Mock(return_value=cursor)
+    return collection
 ```
 
-### 🏭 factories.py
-> **Fábricas para dados de teste consistentes**
+Configure o retorno necessário em cada teste. Por exemplo, `insert_one` deve retornar um mock com `inserted_id` ao testar `salvar`; resultados de `update_one` e `delete_one` também devem expor os atributos que a implementação consulta.
+
+O mock de repositório em `tests/mocks.py` usa os métodos do contrato atual e pode ser reutilizado nos casos de uso. Não use `FuncionarioUseCaseMock` nem exemplos com `get_by_id`, `create`, `update` ou `delete`: esses nomes não correspondem à aplicação atual.
+
+## Testes por camada
+
+### Domínio
+
+Teste entidades, value objects, exceções e regras de negócio sem Pydantic, banco ou mocks externos. Use a factory existente ou o método `Funcionario.criar()`. Um email inválido, por exemplo, deve ser testado no value object:
 
 ```python
+import pytest
 
-import uuid
-from datetime import date
-from pydantic import ValidationError
+from app.domain.entities.value_objects import Email
+from app.domain.exceptions.funcionario_exceptions import DadosInvalidosException
 
-from app.domain.entities.funcionario import Funcionario, CargoEnum  # (inferido)
-from app.presentation.schemas.funcionario import FuncionarioCreatePayload  # (inferido)
 
-def create_valid_funcionario(**kwargs):
-    """🏗️ Cria uma instância válida da entidade Funcionario."""
-    data = {
-        "id": str(uuid.uuid4()),
-        "nome": "João da Silva",
-        "email": "joao.silva@exemplo.com",
-        "cargo": "ANALISTA",
-        "data_nascimento": date(1990, 1, 1),
-        **kwargs
-    }
-    return Funcionario(**data)
-
-def create_valid_create_payload(**kwargs):
-    """📝 Cria um payload válido para criação de funcionário."""
-    data = {
-        "nome": "Maria de Souza",
-        "email": "maria.souza@exemplo.com",
-        "cargo": "DESENVOLVEDOR",
-        "data_nascimento": "1995-05-15",
-        **kwargs
-    }
-    return FuncionarioCreatePayload(**data)
+def test_email_invalido_levanta_excecao_de_dominio():
+    with pytest.raises(DadosInvalidosException):
+        Email("email-invalido")
 ```
 
-### 🎭 mocks.py
-> **Mocks de repositórios e casos de uso - SUBSTITUI dependências externas**
+Não passe strings de email ou cargo diretamente ao construtor `Funcionario`: ele espera os value objects `Email` e `Cargo`. Para criação a partir de strings, use `Funcionario.criar()`.
+
+### Aplicação
+
+Teste cada caso de uso chamando `execute(request)` e fornecendo um repositório mockado. Para criação, use `CriarFuncionarioRequest`; valide o retorno e interações relevantes com `buscar_por_email` e `salvar`. Cubra, conforme a regra de negócio, sucesso, dados inválidos, email duplicado e funcionário não encontrado.
 
 ```python
-
-import uuid
-from unittest.mock import AsyncMock
-from typing import Optional
-
-from app.domain.entities.funcionario import Funcionario, FuncionarioUpdate  # (inferido)
-from app.application.exceptions import FuncionarioNaoEncontradoError  # (inferido)
-
-class FuncionarioRepositoryMock:
-    """🎭 Mock do repositório - SUBSTITUI acesso ao banco real"""
-    
-    def __init__(self):
-        self.db = {}  # Simula banco em memória
-
-    async def get_by_id(self, funcionario_id: str) -> Optional[Funcionario]:
-        return self.db.get(funcionario_id)
-    
-    async def create(self, funcionario: Funcionario) -> Funcionario:
-        self.db[funcionario.id] = funcionario
-        return funcionario
-
-    async def update(self, funcionario_id: str, update_data: FuncionarioUpdate) -> Funcionario:
-        if funcionario_id not in self.db:
-            return None
-        existing = self.db[funcionario_id]
-        for key, value in update_data.model_dump(exclude_unset=True).items():
-            setattr(existing, key, value)
-        return existing
-    
-    async def delete(self, funcionario_id: str) -> None:
-        self.db.pop(funcionario_id, None)
-
-class FuncionarioUseCaseMock:
-    """🎭 Mock do caso de uso - ISOLA lógica de negócio"""
-    
-    def __init__(self, funcionario: Funcionario = None):
-        self.get_by_id = AsyncMock(return_value=funcionario)
-        self.create = AsyncMock(return_value=funcionario)
-        self.update = AsyncMock(return_value=funcionario)
-        self.delete = AsyncMock(return_value=None)
-        
-        # Simula comportamento de erro quando ID não existe
-        self.get_by_id.side_effect = lambda id: funcionario if id == funcionario.id else FuncionarioNaoEncontradoError()
-```
-
----
-
-## 🧪 Exemplos de Testes por Camada
-
-### 🏗️ Domain Layer - `tests/unit/domain/test_funcionario_entity.py`
-> **Foco: Validações, regras de negócio, métodos da entidade**
-
-```python
-
 import pytest
 from datetime import date
-from pydantic import ValidationError
 
-from app.domain.entities.funcionario import Funcionario, CargoEnum  # (inferido)
-from app.domain.exceptions import EmailInvalidoError  # (inferido)
-from factories import create_valid_funcionario
+from app.application.dto.requests import CriarFuncionarioRequest
+from app.application.use_cases.criar_funcionario import CriarFuncionarioUseCase
+from tests.mocks import FuncionarioRepositoryMock
 
-class TestFuncionario:
-    """
-    🧪 Testes para a entidade Funcionario
-    ✅ Sem dependências externas - apenas validações e regras de negócio
-    """
 
-    def test_cria_funcionario_valido_com_sucesso(self):
-        """✅ HAPPY PATH: Deve criar uma instância de Funcionario com dados válidos."""
-        # ARRANGE
-        data = {
-            "id": "123e4567-e89b-12d3-a456-426614174000",
-            "nome": "Carlos Teste",
-            "email": "carlos.teste@teste.com",
-            "cargo": CargoEnum.GERENTE,
-            "data_nascimento": date(1985, 12, 1)
-        }
-        
-        # ACT
-        funcionario = Funcionario(**data)
-        
-        # ASSERT
-        assert funcionario.nome == data["nome"]
-        assert funcionario.email == data["email"]
-        assert funcionario.cargo == data["cargo"]
+@pytest.mark.asyncio
+async def test_cria_funcionario_com_sucesso():
+    repository = FuncionarioRepositoryMock()
+    use_case = CriarFuncionarioUseCase(funcionario_repository=repository)
+    request = CriarFuncionarioRequest(
+        nome_completo="João Silva Santos",
+        email="joao@empresa.com",
+        cargo="Desenvolvedor",
+        data_admissao=date(2023, 1, 15),
+    )
 
-    @pytest.mark.parametrize("email, expected_error", [
-        ("email_invalido.com", EmailInvalidoError),
-        ("email_sem_arroba", EmailInvalidoError),
-        ("", ValidationError),
-    ])
-    def test_cria_funcionario_com_email_invalido(self, email, expected_error):
-        """
-        ❌ Cenário TRISTE: Deve levantar um erro ao tentar criar um funcionário com email inválido.
-        """
-        # ARRANGE
-        data = create_valid_funcionario()
-        data.email = email
-        
-        # ACT & ASSERT
-        with pytest.raises(expected_error):
-            Funcionario(**data)
+    response = await use_case.execute(request)
 
-    def test_eq_method(self):
-        """✅ Deve retornar True para duas instâncias com o mesmo ID."""
-        # ARRANGE
-        id_comum = "123e4567-e89b-12d3-a456-426614174000"
-        funcionario1 = create_valid_funcionario(id=id_comum, email="um@email.com")
-        funcionario2 = create_valid_funcionario(id=id_comum, email="outro@email.com")
-        
-        # ACT & ASSERT
-        assert funcionario1 == funcionario2
+    assert response.nome_completo == "João Silva Santos"
+    assert await repository.buscar_por_email("joao@empresa.com") is not None
 ```
 
-### ⚙️ Application Layer - `tests/unit/application/test_funcionario_use_case.py`
-> **Foco: Orquestração, mocks de repositórios, tratamento de exceções**
+Se o teste precisar verificar uma falha específica do repositório, configure o método assíncrono com `AsyncMock(side_effect=...)`; não substitua a regra de negócio do caso de uso por um mock do próprio caso de uso.
 
-```python
+### Infraestrutura
 
-import pytest
-from unittest.mock import AsyncMock, ANY
+Instancie `FuncionarioRepositoryImpl` com `motor_collection_mock`. Verifique filtros e documentos enviados sem executar operação real. Para chamadas assíncronas, prefira `assert_awaited_once_with(...)`; para `find()`, use `assert_called_once_with(...)`, pois a chamada é síncrona.
 
-from app.application.use_cases.funcionario_use_case import FuncionarioUseCase  # (inferido)
-from app.application.exceptions import FuncionarioNaoEncontradoError  # (inferido)
-from factories import create_valid_funcionario
-from mocks import FuncionarioRepositoryMock
+Use IDs `ObjectId` nos cenários de busca, atualização e exclusão. Teste também conversões e erros MongoDB mapeados para exceções do domínio. Nunca crie `AsyncIOMotorClient` nem use uma conexão local nesses testes.
 
-class TestFuncionarioUseCase:
-    """
-    🧪 Testes para o caso de uso de funcionários
-    ⚠️ OBRIGATÓRIO: Repositórios SEMPRE mockados
-    """
+### Apresentação
 
-    @pytest.fixture
-    def mock_repo(self):
-        return FuncionarioRepositoryMock()
+Teste schemas diretamente para validação de payloads. Para exercitar endpoints, use `TestClient` em um app FastAPI criado no teste, incluindo `api_router` de `app.presentation.api.v1`, e sobrescreva `get_funcionario_controller` de `app.presentation.api.dependencies.dependencies`. Limpe `dependency_overrides` ao final do teste.
 
-    @pytest.mark.asyncio
-    async def test_cria_funcionario_com_sucesso(self, mock_repo):
-        """✅ HAPPY PATH: Deve chamar o repositório para criar um funcionário."""
-        # ARRANGE
-        use_case = FuncionarioUseCase(funcionario_repository=mock_repo)
-        novo_funcionario = create_valid_funcionario()
-        
-        # ACT
-        result = await use_case.create(novo_funcionario)
-        
-        # ASSERT
-        assert result == novo_funcionario
-        assert mock_repo.db[novo_funcionario.id] == novo_funcionario  # Verifica mock
+O override do controller deve impedir que a cadeia real de dependências alcance o repositório ou o MongoDB. O prefixo esperado é `/api/v1/funcionarios/`; as respostas de sucesso seguem os schemas de resposta da API. Não use dependências fictícias como `router.create_funcionario` ou `router.get_funcionario`.
 
-    @pytest.mark.asyncio
-    async def test_busca_funcionario_nao_encontrado(self, mock_repo):
-        """❌ Cenário TRISTE: Deve levantar exceção quando o funcionário não é encontrado."""
-        # ARRANGE
-        use_case = FuncionarioUseCase(funcionario_repository=mock_repo)
-        
-        # ACT & ASSERT
-        with pytest.raises(FuncionarioNaoEncontradoError):
-            await use_case.get_by_id("id_nao_existente")
+## Execução e cobertura
 
-    @pytest.mark.asyncio
-    async def test_atualiza_funcionario_com_sucesso(self, mock_repo):
-        """✅ HAPPY PATH: Deve atualizar um funcionário existente."""
-        # ARRANGE
-        funcionario_existente = create_valid_funcionario()
-        await mock_repo.create(funcionario_existente)
-        use_case = FuncionarioUseCase(funcionario_repository=mock_repo)
-        update_data = {"email": "novo.email@exemplo.com"}
-        
-        # ACT
-        await use_case.update(funcionario_existente.id, update_data)
-        
-        # ASSERT
-        funcionario_atualizado = await mock_repo.get_by_id(funcionario_existente.id)
-        assert funcionario_atualizado.email == update_data["email"]
-```
+Execute os comandos a partir de `ms-cadastro-funcionario/`:
 
-### 🗄️ Infrastructure Layer - `tests/unit/infrastructure/test_funcionario_repository.py`
-> **⚠️ CRÍTICO: AsyncMock OBRIGATÓRIO para Motor - NUNCA acesse DB real**
-
-```python
-
-import pytest
-from unittest.mock import ANY
-
-from app.infrastructure.repositories.funcionario_repository import FuncionarioRepository  # (inferido)
-from factories import create_valid_funcionario
-
-class TestFuncionarioRepository:
-    """
-    🧪 Testes para a camada de infraestrutura
-    🚨 ATENÇÃO: Motor Collection SEMPRE mockada via AsyncMock
-    ❌ NUNCA conectar com MongoDB real
-    """
-    
-    @pytest.mark.asyncio
-    async def test_create_chama_insert_one_do_motor_com_doc_correto(self, motor_collection_mock):
-        """
-        ✅ HAPPY PATH: Deve chamar `insert_one` do Motor com o documento mapeado corretamente.
-        🎭 Mock verifica chamada sem executar operação real
-        """
-        # ARRANGE
-        repo = FuncionarioRepository(motor_collection=motor_collection_mock)
-        novo_funcionario = create_valid_funcionario()
-        expected_doc = novo_funcionario.model_dump()
-        expected_doc["_id"] = expected_doc.pop("id")  # Mapeamento para Mongo
-        
-        # ACT
-        await repo.create(novo_funcionario)
-        
-        # ASSERT - Verifica se Motor foi chamado corretamente
-        motor_collection_mock.insert_one.assert_awaited_once_with(expected_doc)
-
-    @pytest.mark.asyncio
-    async def test_get_by_id_chama_find_one_com_filtro_correto(self, motor_collection_mock):
-        """
-        ✅ HAPPY PATH: Deve chamar `find_one` do Motor com o filtro "_id" correto.
-        """
-        # ARRANGE
-        repo = FuncionarioRepository(motor_collection=motor_collection_mock)
-        funcionario_id = "123e4567-e89b-12d3-a456-426614174000"
-        
-        # ACT
-        await repo.get_by_id(funcionario_id)
-        
-        # ASSERT - Verifica filtro correto
-        motor_collection_mock.find_one.assert_awaited_once_with({"_id": funcionario_id})
-
-    @pytest.mark.asyncio
-    async def test_update_chama_update_one_com_filtro_e_doc_corretos(self, motor_collection_mock):
-        """
-        ✅ HAPPY PATH: Deve chamar `update_one` com filtro e documento de atualização corretos.
-        """
-        # ARRANGE
-        repo = FuncionarioRepository(motor_collection=motor_collection_mock)
-        funcionario_id = "123e4567-e89b-12d3-a456-426614174000"
-        update_payload = {"email": "novo@email.com"}
-        expected_update_doc = {"$set": update_payload}
-        
-        # ACT
-        await repo.update(funcionario_id, update_payload)
-        
-        # ASSERT - Verifica parâmetros do MongoDB
-        motor_collection_mock.update_one.assert_awaited_once_with(
-            {"_id": funcionario_id}, 
-            expected_update_doc
-        )
-
-    @pytest.mark.asyncio
-    async def test_delete_chama_delete_one_com_filtro_correto(self, motor_collection_mock):
-        """
-        ✅ HAPPY PATH: Deve chamar `delete_one` com o filtro "_id" correto.
-        """
-        # ARRANGE
-        repo = FuncionarioRepository(motor_collection=motor_collection_mock)
-        funcionario_id = "123e4567-e89b-12d3-a456-426614174000"
-        
-        # ACT
-        await repo.delete(funcionario_id)
-        
-        # ASSERT
-        motor_collection_mock.delete_one.assert_awaited_once_with({"_id": funcionario_id})
-```
-
-### 🌐 Presentation Layer - `tests/unit/presentation/test_funcionario_router.py`
-> **Foco: FastAPI com dependências mockadas via dependency_overrides**
-
-```python
-
-import pytest
-from fastapi import status
-from fastapi.testclient import TestClient
-
-from app.main import app  # (inferido: assumindo que o router está montado aqui)
-from app.presentation.routers.funcionario import router  # (inferido)
-from app.application.exceptions import FuncionarioNaoEncontradoError  # (inferido)
-from mocks import FuncionarioUseCaseMock
-from factories import create_valid_funcionario, create_valid_create_payload
-
-# TestClient configurado, mas com dependências TOTALMENTE mockadas
-client = TestClient(app)
-
-class TestFuncionarioRouter:
-    """
-    🧪 Testes para a camada de apresentação
-    ⚠️ IMPORTANTE: Usar dependency_overrides para substituir casos de uso
-    ❌ NUNCA fazer requisições que cheguem ao banco real
-    """
-
-    def test_create_funcionario_retorna_201_com_sucesso(self):
-        """✅ HAPPY PATH: Deve retornar 201 ao criar funcionário com sucesso."""
-        # ARRANGE
-        novo_funcionario = create_valid_funcionario()
-        mock_use_case = FuncionarioUseCaseMock(novo_funcionario)
-        
-        # 🎭 CRÍTICO: Substitui dependência real pelo mock
-        app.dependency_overrides[router.create_funcionario] = lambda: mock_use_case
-        
-        payload = create_valid_create_payload()
-        
-        # ACT
-        response = client.post("/funcionarios", json=payload.model_dump())
-        
-        # ASSERT
-        assert response.status_code == status.HTTP_201_CREATED
-        assert response.json()["id"] == novo_funcionario.id
-
-    def test_create_funcionario_com_payload_invalido_retorna_422(self):
-        """
-        ❌ Cenário TRISTE: Deve retornar 422 (Unprocessable Entity) com payload inválido.
-        """
-        # ARRANGE
-        invalid_payload = {"nome": 123}  # Nome não é string - erro de validação Pydantic
-        
-        # ACT
-        response = client.post("/funcionarios", json=invalid_payload)
-        
-        # ASSERT
-        assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
-
-    def test_get_funcionario_nao_encontrado_retorna_404(self):
-        """
-        ❌ Cenário TRISTE: Deve retornar 404 quando funcionário não é encontrado.
-        """
-        # ARRANGE
-        mock_use_case = FuncionarioUseCaseMock()  # Mock sem funcionário
-        app.dependency_overrides[router.get_funcionario] = lambda: mock_use_case
-        
-        # ACT
-        response = client.get("/funcionarios/id_que_nao_existe")
-        
-        # ASSERT
-        assert response.status_code == status.HTTP_404_NOT_FOUND
-        assert response.json()["detail"] == "Funcionário não encontrado."
-```
-
----
-
-## ✅ Resumo e Próximos Passos
-
-### 📊 Cobertura Implementada
-- ✅ **Configurações**: pytest.ini, .coveragerc, conftest.py
-- ✅ **Suporte**: factories.py, mocks.py  
-- ✅ **Domain**: Testes de entidades e validações
-- ✅ **Application**: Casos de uso com repositórios mockados
-- ✅ **Infrastructure**: Repositórios com AsyncMock para Motor
-- ✅ **Presentation**: Routers com dependency_overrides
-
-### 🚨 Lembretes Críticos
-- ❌ **NUNCA** conectar com MongoDB real nos testes
-- ❌ **NUNCA** subir Uvicorn ou Docker durante testes
-- ✅ **SEMPRE** usar AsyncMock para métodos assíncronos
-- ✅ **SEMPRE** mockar repositórios na camada de aplicação
-- ✅ **SEMPRE** usar dependency_overrides na camada de apresentação
-
-### 🎯 Execução
 ```bash
-# Instalar dependências de teste
-pip install pytest pytest-asyncio pytest-mock pytest-cov
+# Somente testes unitários
+python -m pytest tests/unit/
 
-# Executar testes
-pytest tests/unit/ -v --cov=app
-
-# Verificar cobertura
-pytest tests/unit/ --cov=app --cov-report=html
+# Relatório HTML de cobertura (grava artefatos locais em htmlcov/)
+python -m pytest tests/unit/ --cov-report=html
 ```
 
-### 📝 Próximos Passos
-1. **Copie o conteúdo** para os arquivos correspondentes
-2. **Execute pytest** para validar implementação
-3. **Ajuste imports** conforme estrutura real do projeto
-4. **Adicione mais cenários** baseados no `CONTEXT_MAP.md`
-5. **Mantenha cobertura** acima de 80% com testes unitários
+A configuração atual já gera o relatório de terminal com a cobertura. Instale dependências de desenvolvimento somente se estiverem ausentes:
 
-> **💡 Lembre-se:** Testes unitários devem ser **rápidos**, **isolados** e **determinísticos**. Use mocks para tudo que envolva I/O!
+```bash
+pip install -r requirements/dev.txt
+```
+
+Trate percentuais de cobertura como uma meta acordada para o projeto, não como motivo para adicionar testes sem valor. Priorize regras de negócio, caminhos de erro e interações relevantes com dependências mockadas; não declare cobertura implementada antes de executar e conferir os relatórios.
+
+## Checklist antes de concluir
+
+- [ ] Os testes novos estão em `tests/unit/` e não duplicam testes existentes.
+- [ ] Nenhum teste abre conexão, socket, cliente Motor real, Docker ou servidor.
+- [ ] Os métodos assíncronos são aguardados e suas chamadas verificadas com `assert_awaited_*`.
+- [ ] `find()` e o cursor do Motor estão mockados com a interface síncrona/assíncrona correta.
+- [ ] Testes de apresentação substituem a dependência do controller e limpam overrides.
+- [ ] Imports, nomes dos métodos, schemas e exceções correspondem ao código atual.
+- [ ] `python -m pytest tests/unit/` passa sem depender de serviços externos.

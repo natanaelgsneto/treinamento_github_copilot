@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Relatório de Testes Unitários — Cadastro de Funcionários</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: "Segoe UI", Arial, sans-serif;
+      color: #17212b;
+      background: #f5f7f9;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 2rem 1rem;
+    }
+
+    main {
+      max-width: 900px;
+      margin: 0 auto;
+    }
+
+    header {
+      margin-bottom: 1.5rem;
+    }
+
+    h1 {
+      margin: 0 0 0.5rem;
+      font-size: clamp(1.7rem, 4vw, 2.2rem);
+    }
+
+    h2 {
+      margin-top: 2rem;
+      font-size: 1.2rem;
+    }
+
+    p,
+    li {
+      line-height: 1.6;
+    }
+
+    .muted {
+      color: #526170;
+    }
+
+    .summary {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 0.8rem;
+      margin: 1.5rem 0;
+    }
+
+    .metric {
+      padding: 1rem;
+      background: #fff;
+      border: 1px solid #dce3e9;
+      border-radius: 8px;
+    }
+
+    .metric span {
+      display: block;
+      color: #526170;
+      font-size: 0.9rem;
+    }
+
+    .metric strong {
+      display: block;
+      margin-top: 0.35rem;
+      font-size: 1.6rem;
+    }
+
+    .coverage {
+      padding: 1rem;
+      background: #fff;
+      border: 1px solid #dce3e9;
+      border-radius: 8px;
+    }
+
+    progress {
+      display: block;
+      width: 100%;
+      height: 1rem;
+      margin: 0.7rem 0;
+      accent-color: #2563a6;
+    }
+
+    code {
+      overflow-wrap: anywhere;
+      font-family: Consolas, "Courier New", monospace;
+    }
+
+    .notice {
+      padding-left: 1rem;
+      border-left: 3px solid #9a6b16;
+    }
+
+    footer {
+      margin-top: 2rem;
+      padding-top: 1rem;
+      border-top: 1px solid #dce3e9;
+      color: #526170;
+      font-size: 0.9rem;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        color-scheme: dark;
+        color: #e6edf3;
+        background: #111820;
+      }
+
+      .muted,
+      .metric span,
+      footer {
+        color: #aab8c5;
+      }
+
+      .metric,
+      .coverage {
+        background: #18232d;
+        border-color: #344452;
+      }
+
+      footer {
+        border-color: #344452;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <p class="muted">ms-cadastro-funcionario · 13/12/2026</p>
+      <h1>Relatório de Testes Unitários</h1>
+      <p class="muted">
+        Execução de <code>python -m pytest tests/unit/</code> em Windows com Python 3.14.7.
+      </p>
+    </header>
+
+    <section aria-label="Resumo dos resultados" class="summary">
+      <div class="metric">
+        <span>Testes aprovados</span>
+        <strong>187</strong>
+      </div>
+      <div class="metric">
+        <span>Falhas</span>
+        <strong>0</strong>
+      </div>
+      <div class="metric">
+        <span>Avisos</span>
+        <strong>270</strong>
+      </div>
+      <div class="metric">
+        <span>Cobertura total</span>
+        <strong>49%</strong>
+      </div>
+    </section>
+
+    <section class="coverage" aria-labelledby="coverage-title">
+      <h2 id="coverage-title">Cobertura da aplicação</h2>
+      <progress value="49" max="100" aria-label="Cobertura total: 49%">49%</progress>
+      <p>3.128 statements analisados; 1.603 não cobertos.</p>
+    </section>
+
+    <section aria-labelledby="strong-title">
+      <h2 id="strong-title">Áreas com maior cobertura</h2>
+      <ul>
+        <li><code>app/presentation/schemas/funcionario_schemas.py</code>: 98%</li>
+        <li><code>app/presentation/schemas/health_schemas.py</code>: 98%</li>
+        <li><code>app/domain/entities/value_objects.py</code>: 94%</li>
+        <li><code>app/application/use_cases/criar_funcionario.py</code>: 93%</li>
+        <li><code>app/domain/entities/funcionario.py</code>: 85%</li>
+        <li><code>app/infrastructure/config/settings.py</code>: 83%</li>
+        <li><code>app/infrastructure/database/models.py</code>: 81%</li>
+      </ul>
+    </section>
+
+    <section aria-labelledby="gaps-title">
+      <h2 id="gaps-title">Principais lacunas</h2>
+      <ul>
+        <li>Routers de funcionários e health: 0%.</li>
+        <li>Dependências da API e middlewares de exceção e logging: 0%.</li>
+        <li><code>app/application/validators.py</code> e <code>app/config.py</code>: 0%.</li>
+        <li>Conexão com banco: 31%; gerenciador do banco: 34%.</li>
+        <li>Casos de uso: listagem 39%, busca 48%, exclusão 68% e atualização 78%.</li>
+      </ul>
+    </section>
+
+    <section aria-labelledby="environment-title">
+      <h2 id="environment-title">Observações do ambiente</h2>
+      <p>
+        A execução exigiu instalar as dependências declaradas em
+        <code>requirements/dev.txt</code> no interpretador Python global.
+        O pip reportou conflito: <code>mcp-server-fetch</code> requer
+        <code>httpx&lt;0.28</code>, enquanto o microserviço declara
+        <code>httpx==0.28.1</code>. O conflito não impediu os testes.
+      </p>
+      <p class="notice">
+        Os 270 avisos tiveram os detalhes suprimidos por
+        <code>--disable-warnings</code>. Recomenda-se um ambiente virtual próprio
+        para execuções futuras. Não foram iniciados Docker, Uvicorn ou conexão real
+        com MongoDB.
+      </p>
+    </section>
+
+    <footer>
+      A suíte unitária passou integralmente. A cobertura de 49% é um diagnóstico
+      desta execução, não uma meta definida para o projeto.
+    </footer>
+  </main>
+</body>
+</html>
