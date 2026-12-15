@@ -11,7 +11,6 @@ import re
 
 from app.application.coordinator import ApplicationCoordinator, ApplicationCoordinatorFactory
 from app.infrastructure.database.connection import MongoDBConnection
-from app.infrastructure.dependencies import MongoInfrastructure
 from app.infrastructure.repositories.funcionario_repository_impl import FuncionarioRepositoryImpl
 from app.domain.repositories.funcionario_repository import AbstractFuncionarioRepository
 from app.presentation.api.controllers.funcionario_controller import FuncionarioController
@@ -108,7 +107,7 @@ async def get_mongodb_connection(request: Request):
         AsyncIOMotorDatabase: Instância do banco de dados
     """
     infrastructure = getattr(request.app.state, "mongo", None)
-    if not isinstance(infrastructure, MongoInfrastructure):
+    if infrastructure is None or not hasattr(infrastructure, "get_database"):
         raise RuntimeError("Infraestrutura MongoDB não foi inicializada.")
     return infrastructure.get_database()
 

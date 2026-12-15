@@ -137,14 +137,14 @@ class StructuredFormatter(logging.Formatter):
         return base_format
 
 
-def setup_logging() -> None:
+def setup_logging(settings=None) -> None:
     """
     Configura o sistema de logging da aplicação.
     
     Define handlers, formatters e níveis baseados no
     ambiente de execução (development/production).
     """
-    settings = get_settings()
+    settings = settings or get_settings()
     
     # Configurar logger raiz
     root_logger = logging.getLogger()

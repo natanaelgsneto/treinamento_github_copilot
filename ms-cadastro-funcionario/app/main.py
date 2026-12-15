@@ -42,7 +42,7 @@ def create_app(
 ) -> FastAPI:
     """Cria uma aplicação configurável sem estado global de infraestrutura."""
     resolved_settings = settings or get_settings()
-    setup_logging()
+    setup_logging(resolved_settings)
 
     app = FastAPI(
             title="Microserviço de Cadastro de Funcionários",

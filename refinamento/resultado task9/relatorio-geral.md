@@ -62,9 +62,32 @@ O domínio e a aplicação referenciam apenas a interface abstrata de repositór
 - Foram removidos logs de request e response do caso de uso base para evitar exposição acidental de dados.
 - Foi removida a fábrica `create_for_testing`, que representava um acoplamento específico de testes.
 - Foi removido [app/config.py](../../ms-cadastro-funcionario/app/config.py), que duplicava settings fora da configuração central da infraestrutura.
+- Foi removida a fábrica `get_test_database_config`, que criava uma configuração específica para testes.
+- O logging passa a receber explicitamente as settings da aplicação criada pela factory.
+- A dependência MongoDB da API aceita recursos externos substituíveis pelo contrato mínimo `get_database`, sem acoplar-se à classe concreta.
 
 ## Limites desta atividade
 
 Conforme a Task 9, nenhum teste automatizado, fixture, mock, dado de teste ou script de validação foi criado nesta atividade.
 
 Os diretórios e arquivos de testes existentes antes desta atividade não foram alterados como parte da implementação de novos testes.
+
+## Diagrama da arquitetura testável
+
+```mermaid
+flowchart LR
+    A[FastAPI / Endpoints] --> B[FuncionarioController]
+    B --> C[ApplicationCoordinator]
+    C --> D[FuncionarioApplicationService]
+    D --> E[Casos de Uso]
+    E --> F[AbstractFuncionarioRepository]
+    F -. implementação substituível .-> G[FuncionarioRepositoryImpl]
+    G --> H[MongoDB / Motor]
+
+    I[create_app] --> J[Settings alternativas]
+    I --> K[MongoInfrastructure alternativa]
+    I --> L[RepositoryFactory alternativa]
+    J --> C
+    K --> G
+    L --> F
+```

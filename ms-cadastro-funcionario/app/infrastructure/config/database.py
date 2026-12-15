@@ -1,7 +1,6 @@
 """
 Configurações específicas para MongoDB.
 """
-import os
 from typing import Any, Dict, Optional
 from motor.motor_asyncio import AsyncIOMotorClient
 
@@ -57,29 +56,3 @@ def get_mongo_client(
     default_config.update(kwargs)
 
     return AsyncIOMotorClient(connection_string, **default_config)
-
-
-def get_test_database_config() -> Dict[str, Any]:
-    """
-    Configurações específicas para ambiente de teste.
-    
-    Returns:
-        Dict com configurações para testes
-    """
-    settings = get_settings()
-    max_pool_size = min(settings.MONGODB_MAX_POOL_SIZE, 5)
-    return {
-        "connection_string": os.getenv(
-            "TEST_MONGODB_URL",
-            settings.MONGODB_URL,
-        ),
-        "database_name": f"test_{settings.DATABASE_NAME}",
-        "max_pool_size": max_pool_size,
-        "min_pool_size": min(settings.MONGODB_MIN_POOL_SIZE, max_pool_size),
-        "max_idle_time_ms": min(settings.MONGODB_MAX_IDLE_TIME_MS, 10000),
-        "connect_timeout_ms": min(settings.MONGODB_CONNECT_TIMEOUT_MS, 3000),
-        "server_selection_timeout_ms": min(
-            settings.MONGODB_SERVER_SELECTION_TIMEOUT_MS,
-            3000,
-        ),
-    }
