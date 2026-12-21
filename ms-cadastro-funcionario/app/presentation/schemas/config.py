@@ -6,7 +6,7 @@ utilitários relacionados aos schemas da aplicação.
 """
 
 from typing import Dict, Any, List, Optional
-from datetime import datetime
+from datetime import datetime, timezone
 from decimal import Decimal
 import re
 
@@ -134,7 +134,7 @@ class ErrorMessages:
     
     # Mensagens específicas - Datas
     DATA_NASCIMENTO_MUITO_ANTIGA = f"Data de nascimento deve ser posterior a {ValidationConstants.DATA_NASCIMENTO_MIN_YEAR}"
-    DATA_NASCIMENTO_MUITO_RECENTE = f"Funcionário deve ter pelo menos 16 anos de idade"
+    DATA_NASCIMENTO_MUITO_RECENTE = "Funcionário deve ter pelo menos 16 anos de idade"
     DATA_ADMISSAO_MUITO_ANTIGA = f"Data de admissão deve ser posterior a {ValidationConstants.DATA_ADMISSAO_MIN_YEAR}"
     DATA_ADMISSAO_MUITO_RECENTE = "Data de admissão não pode ser muito no futuro"
     DATA_ADMISSAO_ANTES_NASCIMENTO = "Data de admissão não pode ser anterior à data de nascimento"
@@ -262,7 +262,7 @@ class SchemaUtils:
             "success": True,
             "message": "Operação realizada com sucesso",
             "data": SchemaUtils.criar_exemplo_funcionario(),
-            "timestamp": datetime.utcnow().isoformat() + "Z"
+            "timestamp": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
         }
     
     @staticmethod
@@ -286,7 +286,7 @@ class SchemaUtils:
                     }
                 ]
             },
-            "timestamp": datetime.utcnow().isoformat() + "Z"
+            "timestamp": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
         }
     
     @staticmethod

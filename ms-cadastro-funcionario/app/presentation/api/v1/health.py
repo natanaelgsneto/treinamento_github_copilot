@@ -6,11 +6,14 @@ da aplicação, banco de dados e dependências.
 """
 
 import time
-from datetime import datetime
+import os
+import platform
+from datetime import datetime, timezone
 from typing import Dict, Any
 
 from fastapi import APIRouter, Depends, Request, status
 from fastapi.responses import JSONResponse
+from app.infrastructure.config.settings import get_settings
 
 from app.presentation.schemas import (
     HealthCheckResponseSchema,
@@ -68,7 +71,7 @@ async def health_check(
             uptime_seconds=time.time() - START_TIME,
             environment=health_deps.get("environment", "development"),
             memory_usage_mb=health_deps.get("memory_usage", 0),
-            last_check=datetime.utcnow()
+            last_check=datetime.now(timezone.utc)
         )
         
         # Verificar banco de dados
@@ -84,7 +87,7 @@ async def health_check(
         
         health_response = HealthCheckResponseSchema(
             status=overall_status,
-            timestamp=datetime.utcnow(),
+            timestamp=datetime.now(timezone.utc),
             application=app_health,
             database=db_health,
             total_response_time_ms=total_time
@@ -100,18 +103,18 @@ async def health_check(
             version="1.0.0",
             uptime_seconds=time.time() - START_TIME,
             environment="unknown",
-            last_check=datetime.utcnow()
+            last_check=datetime.now(timezone.utc)
         )
         
         db_health = DatabaseHealthSchema(
             status=HealthStatus.UNKNOWN,
             message="Não foi possível verificar o banco de dados",
-            last_check=datetime.utcnow()
+            last_check=datetime.now(timezone.utc)
         )
         
         health_response = HealthCheckResponseSchema(
             status=HealthStatus.UNHEALTHY,
-            timestamp=datetime.utcnow(),
+            timestamp=datetime.now(timezone.utc),
             application=app_health,
             database=db_health,
             total_response_time_ms=(time.time() - start_check) * 1000
@@ -142,7 +145,7 @@ async def liveness_probe() -> LivenessProbeSchema:
     """
     return LivenessProbeSchema(
         status=HealthStatus.HEALTHY,
-        timestamp=datetime.utcnow(),
+        timestamp=datetime.now(timezone.utc),
         uptime_seconds=time.time() - START_TIME
     )
 
@@ -167,8 +170,6 @@ async def readiness_probe(request: Request) -> ReadinessProbeSchema:
     try:
         # Verificar banco de dados
         db_ready = await _is_database_ready(request)
-        
-        # TODO: Verificar outras dependências se existirem
         dependencies_ready = True
         
         ready_for_requests = db_ready and dependencies_ready
@@ -177,7 +178,7 @@ async def readiness_probe(request: Request) -> ReadinessProbeSchema:
         
         readiness = ReadinessProbeSchema(
             status=overall_status,
-            timestamp=datetime.utcnow(),
+            timestamp=datetime.now(timezone.utc),
             database_ready=db_ready,
             dependencies_ready=dependencies_ready,
             ready_for_requests=ready_for_requests
@@ -195,7 +196,7 @@ async def readiness_probe(request: Request) -> ReadinessProbeSchema:
         # Em caso de erro, não está pronto
         readiness = ReadinessProbeSchema(
             status=HealthStatus.UNHEALTHY,
-            timestamp=datetime.utcnow(),
+            timestamp=datetime.now(timezone.utc),
             database_ready=False,
             dependencies_ready=False,
             ready_for_requests=False
@@ -214,40 +215,31 @@ async def readiness_probe(request: Request) -> ReadinessProbeSchema:
     summary="Métricas da Aplicação",
     description="Retorna métricas básicas de performance e uso da aplicação"
 )
-async def get_metrics() -> MetricsSchema:
-    """
-    Endpoint para métricas da aplicação.
-    
-    Fornece informações sobre performance, uso de recursos
-    e estatísticas de operação.
-    
-    Returns:
-        Métricas da aplicação
-    """
+async def get_metrics(request: Request) -> MetricsSchema:
+    """Return metrics collected by the request middleware and current process."""
     try:
-        # TODO: Integrar com sistema de métricas real
-        # Por enquanto, valores simulados baseados em dados disponíveis
-        
-        uptime = time.time() - START_TIME
-        
-        # Simular algumas métricas (em produção, vir de coletores reais)
         import psutil
-        
-        metrics = MetricsSchema(
-            requests_total=1000,  # TODO: Pegar do middleware de métricas
-            requests_per_second=15.3,
-            average_response_time_ms=125.7,
-            error_rate_percent=0.2,
-            active_connections=5,
-            memory_usage_mb=psutil.virtual_memory().used / (1024 * 1024),
-            cpu_usage_percent=psutil.cpu_percent(interval=1),
-            timestamp=datetime.utcnow()
+
+        collected = getattr(request.app.state, "request_metrics", {})
+        requests_total = collected.get("total_requests", 0)
+        uptime_seconds = max(time.time() - START_TIME, 1)
+        return MetricsSchema(
+            requests_total=requests_total,
+            requests_per_second=requests_total / uptime_seconds,
+            average_response_time_ms=(
+                collected.get("total_processing_time", 0.0) * 1000 / requests_total
+                if requests_total else 0.0
+            ),
+            error_rate_percent=(
+                collected.get("total_errors", 0) * 100 / requests_total
+                if requests_total else 0.0
+            ),
+            active_connections=0,
+            memory_usage_mb=psutil.Process().memory_info().rss / (1024 * 1024),
+            cpu_usage_percent=psutil.cpu_percent(interval=0),
+            timestamp=datetime.now(timezone.utc),
         )
-        
-        return metrics
-        
-    except Exception as e:
-        # Retornar métricas básicas em caso de erro
+    except Exception:
         return MetricsSchema(
             requests_total=0,
             requests_per_second=0.0,
@@ -256,34 +248,33 @@ async def get_metrics() -> MetricsSchema:
             active_connections=0,
             memory_usage_mb=0.0,
             cpu_usage_percent=0.0,
-            timestamp=datetime.utcnow()
+            timestamp=datetime.now(timezone.utc),
         )
-
-
 @router.get(
     "/version",
     status_code=status.HTTP_200_OK,
     summary="Informações de Versão",
     description="Retorna informações de versão da aplicação"
 )
-async def get_version() -> Dict[str, Any]:
+async def get_version(request: Request) -> Dict[str, Any]:
     """
     Endpoint para informações de versão.
     
     Returns:
         Informações sobre versão e build da aplicação
     """
+    settings = getattr(request.app.state, "settings", None) or get_settings()
     return {
         "name": "Microserviço de Cadastro de Funcionários",
         "version": "1.0.0",
         "description": "API para gerenciamento de funcionários da TechNovaMBA Solutions",
-        "environment": "development",  # TODO: Pegar do config
-        "build_date": "2024-01-15",  # TODO: Pegar do build
-        "git_commit": "unknown",  # TODO: Pegar do CI/CD
+        "environment": settings.ENVIRONMENT,
+        "build_date": os.getenv("BUILD_DATE", "unknown"),
+        "git_commit": os.getenv("GIT_COMMIT", "unknown"),
         "python_version": "3.11+",
         "fastapi_version": "0.104+",
         "uptime_seconds": time.time() - START_TIME,
-        "timestamp": datetime.utcnow().isoformat()
+        "timestamp": datetime.now(timezone.utc).isoformat()
     }
 
 
@@ -312,7 +303,7 @@ async def _check_database_health(request: Request) -> DatabaseHealthSchema:
             status=status_value,
             message="Conectividade com MongoDB verificada" if status_value == HealthStatus.HEALTHY else "MongoDB indisponível",
             response_time_ms=response_time,
-            last_check=datetime.utcnow(),
+            last_check=datetime.now(timezone.utc),
             details={key: value for key, value in health.items() if key not in {"status", "error"}},
         )
         
@@ -323,7 +314,7 @@ async def _check_database_health(request: Request) -> DatabaseHealthSchema:
             status=HealthStatus.UNHEALTHY,
             message=f"Erro na conexão com MongoDB: {str(e)}",
             response_time_ms=response_time,
-            last_check=datetime.utcnow()
+            last_check=datetime.now(timezone.utc)
         )
 
 
@@ -401,23 +392,22 @@ async def deep_health_check(request: Request) -> Dict[str, Any]:
         
         return {
             "overall_status": "healthy",
-            "timestamp": datetime.utcnow().isoformat(),
+            "timestamp": datetime.now(timezone.utc).isoformat(),
             "uptime_seconds": time.time() - START_TIME,
             "application": {
                 "status": "healthy",
                 "version": "1.0.0",
-                "environment": "development",
+                "environment": (getattr(request.app.state, "settings", None) or get_settings()).ENVIRONMENT,
                 "metrics": app_metrics
             },
             "database": db_health.model_dump(),
             "dependencies": {
                 "mongodb": db_health.status.value,
-                # TODO: Adicionar outras dependências
             },
             "system_info": {
                 "python_version": "3.11+",
-                "platform": "unknown",  # TODO: Detectar plataforma
-                "architecture": "unknown"  # TODO: Detectar arquitetura
+                "platform": platform.system(),
+                "architecture": platform.machine()
             }
         }
         
@@ -425,6 +415,6 @@ async def deep_health_check(request: Request) -> Dict[str, Any]:
         return {
             "overall_status": "unhealthy",
             "error": str(e),
-            "timestamp": datetime.utcnow().isoformat(),
+            "timestamp": datetime.now(timezone.utc).isoformat(),
             "uptime_seconds": time.time() - START_TIME
         }

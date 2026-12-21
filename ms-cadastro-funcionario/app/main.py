@@ -12,7 +12,7 @@ from app.infrastructure.config.settings import Settings, get_settings
 from app.infrastructure.dependencies import MongoInfrastructure
 from app.domain.repositories.funcionario_repository import AbstractFuncionarioRepository
 from app.presentation.api.middleware.exception_handler import get_exception_handlers
-from app.presentation.api.middleware.logging_middleware import LoggingMiddleware
+from app.presentation.api.middleware.logging_middleware import LoggingMiddleware, MetricsMiddleware
 from app.presentation.api.v1 import configure_api_routes
 from app.shared.logging import setup_logging
 
@@ -74,6 +74,7 @@ def create_app(
             allow_headers=["*"],
     )
     app.add_middleware(GZipMiddleware, minimum_size=1000)
+    app.add_middleware(MetricsMiddleware)
     app.add_middleware(
             LoggingMiddleware,
             log_requests=True,

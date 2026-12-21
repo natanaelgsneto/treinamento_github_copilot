@@ -7,7 +7,7 @@ endpoints da API.
 """
 
 import json
-from datetime import datetime, date
+from datetime import datetime, date, timezone
 from decimal import Decimal
 from typing import Dict, Any, List
 from pydantic import ValidationError
@@ -225,8 +225,8 @@ class ResponseExamples:
         # Dados do funcionário criado
         funcionario_data = SchemaUtils.criar_exemplo_funcionario()
         funcionario_data["id"] = "507f1f77bcf86cd799439011"
-        funcionario_data["created_at"] = datetime.utcnow()
-        funcionario_data["updated_at"] = datetime.utcnow()
+        funcionario_data["created_at"] = datetime.now(timezone.utc)
+        funcionario_data["updated_at"] = datetime.now(timezone.utc)
         
         # Schema de resposta do funcionário
         funcionario_response = FuncionarioResponseSchema(**funcionario_data)
@@ -236,7 +236,7 @@ class ResponseExamples:
             success=True,
             message="Funcionário criado com sucesso",
             data=funcionario_response,
-            timestamp=datetime.utcnow()
+            timestamp=datetime.now(timezone.utc)
         )
         
         print("✅ Resposta de sucesso criada:")
@@ -263,8 +263,8 @@ class ResponseExamples:
             func_data["id"] = f"507f1f77bcf86cd79943901{i}"
             func_data["nome"] = f"Funcionario {i+1}"
             func_data["email"] = f"funcionario{i+1}@empresa.com.br"
-            func_data["created_at"] = datetime.utcnow()
-            func_data["updated_at"] = datetime.utcnow()
+            func_data["created_at"] = datetime.now(timezone.utc)
+            func_data["updated_at"] = datetime.now(timezone.utc)
             
             funcionarios.append(FuncionarioResponseSchema(**func_data))
         
@@ -319,7 +319,7 @@ class ResponseExamples:
             success=False,
             message="Erro na validação dos dados",
             error=validation_error,
-            timestamp=datetime.utcnow()
+            timestamp=datetime.now(timezone.utc)
         )
         
         print("❌ Resposta de erro de validação:")
@@ -347,7 +347,7 @@ class ResponseExamples:
                 "message": "Funcionário com ID '507f1f77bcf86cd799439011' não foi encontrado",
                 "code": "FUNCIONARIO_NAO_ENCONTRADO"
             },
-            timestamp=datetime.utcnow()
+            timestamp=datetime.now(timezone.utc)
         )
         
         print("❌ Resposta de erro - Não encontrado:")
@@ -480,7 +480,7 @@ class ValidatorExamples:
         
         for cpf in cpfs_teste:
             try:
-                validado = CustomValidators.validar_cpf(cpf)
+                CustomValidators.validar_cpf(cpf)
                 print(f"  ✅ CPF {cpf}: Válido")
             except ValueError as e:
                 print(f"  ❌ CPF {cpf}: {str(e)}")
@@ -502,7 +502,7 @@ class ValidatorExamples:
         
         for telefone in telefones_teste:
             try:
-                validado = CustomValidators.validar_telefone_brasileiro(telefone)
+                CustomValidators.validar_telefone_brasileiro(telefone)
                 print(f"  ✅ Telefone {telefone}: Válido")
             except ValueError as e:
                 print(f"  ❌ Telefone {telefone}: {str(e)}")
@@ -523,7 +523,7 @@ class ValidatorExamples:
         
         for email in emails_teste:
             try:
-                validado = CustomValidators.validar_email_corporativo(email)
+                CustomValidators.validar_email_corporativo(email)
                 print(f"  ✅ Email {email}: Válido")
             except ValueError as e:
                 print(f"  ❌ Email {email}: {str(e)}")

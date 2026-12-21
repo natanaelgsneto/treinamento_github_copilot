@@ -7,7 +7,7 @@ de exceções, convertendo-as em respostas HTTP estruturadas.
 
 import logging
 from typing import Union
-from datetime import datetime
+from datetime import datetime, timezone
 
 from fastapi import Request, HTTPException, status
 from fastapi.responses import JSONResponse
@@ -60,7 +60,7 @@ async def application_exception_handler(
             "message": str(exc),
             "code": getattr(exc, 'error_code', 'INTERNAL_ERROR')
         },
-        timestamp=datetime.utcnow()
+        timestamp=datetime.now(timezone.utc)
     )
     
     return JSONResponse(
@@ -101,7 +101,7 @@ async def validation_exception_handler(
         success=False,
         message="Dados inválidos fornecidos",
         error=validation_error,
-        timestamp=datetime.utcnow()
+        timestamp=datetime.now(timezone.utc)
     )
     
     return JSONResponse(
@@ -140,7 +140,7 @@ async def business_rule_exception_handler(
             "rule": getattr(exc, 'rule', 'unknown'),
             "code": getattr(exc, 'error_code', 'BUSINESS_RULE_VIOLATION')
         },
-        timestamp=datetime.utcnow()
+        timestamp=datetime.now(timezone.utc)
     )
     
     return JSONResponse(
@@ -180,7 +180,7 @@ async def resource_not_found_exception_handler(
             "resource_id": getattr(exc, 'resource_id', 'unknown'),
             "code": "RESOURCE_NOT_FOUND"
         },
-        timestamp=datetime.utcnow()
+        timestamp=datetime.now(timezone.utc)
     )
     
     return JSONResponse(
@@ -220,7 +220,7 @@ async def duplicate_resource_exception_handler(
             "value": getattr(exc, 'value', 'unknown'),
             "code": "DUPLICATE_RESOURCE"
         },
-        timestamp=datetime.utcnow()
+        timestamp=datetime.now(timezone.utc)
     )
     
     return JSONResponse(
@@ -259,7 +259,7 @@ async def unauthorized_operation_exception_handler(
             "operation": getattr(exc, 'operation', 'unknown'),
             "code": "UNAUTHORIZED_OPERATION"
         },
-        timestamp=datetime.utcnow()
+        timestamp=datetime.now(timezone.utc)
     )
     
     return JSONResponse(
@@ -310,7 +310,7 @@ async def http_exception_handler(
             "status_code": exc.status_code,
             "code": f"HTTP_{exc.status_code}"
         },
-        timestamp=datetime.utcnow()
+        timestamp=datetime.now(timezone.utc)
     )
     
     return JSONResponse(
@@ -365,7 +365,7 @@ async def pydantic_validation_exception_handler(
         success=False,
         message="Dados da requisição inválidos",
         error=validation_error,
-        timestamp=datetime.utcnow()
+        timestamp=datetime.now(timezone.utc)
     )
     
     return JSONResponse(
@@ -422,7 +422,7 @@ async def mongodb_exception_handler(
             "code": error_code,
             "database": "MongoDB"
         },
-        timestamp=datetime.utcnow()
+        timestamp=datetime.now(timezone.utc)
     )
     
     return JSONResponse(
@@ -464,7 +464,7 @@ async def generic_exception_handler(
             "message": "Ocorreu um erro inesperado. Tente novamente mais tarde.",
             "code": "INTERNAL_SERVER_ERROR"
         },
-        timestamp=datetime.utcnow()
+        timestamp=datetime.now(timezone.utc)
     )
     
     return JSONResponse(
@@ -516,8 +516,6 @@ def setup_exception_logging():
     exception_logger = logging.getLogger("app.exceptions")
     exception_logger.setLevel(logging.INFO)
     
-    # TODO: Adicionar handlers específicos se necessário
-    
     return exception_logger
 
 
@@ -541,7 +539,7 @@ def log_exception_context(
         "headers": dict(request.headers),
         "exception_type": type(exc).__name__,
         "exception_message": str(exc),
-        "timestamp": datetime.utcnow().isoformat()
+        "timestamp": datetime.now(timezone.utc).isoformat()
     }
     
     if additional_context:
@@ -592,7 +590,7 @@ class ExceptionHandlingMiddleware:
                     "message": "Erro inesperado no processamento da requisição",
                     "code": "MIDDLEWARE_ERROR"
                 },
-                timestamp=datetime.utcnow()
+                timestamp=datetime.now(timezone.utc)
             )
             
             response_body = error_response.model_dump_json().encode()

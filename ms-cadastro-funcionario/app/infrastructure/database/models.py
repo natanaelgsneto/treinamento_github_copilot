@@ -73,6 +73,20 @@ class FuncionarioModel:
         return document
     
     @staticmethod
+    def _convert_date_field(field_value, is_date_only=False):
+        if field_value is None:
+            return None
+        if isinstance(field_value, str):
+            parsed = datetime.fromisoformat(field_value.replace('Z', '+00:00'))
+        elif isinstance(field_value, datetime):
+            parsed = field_value
+        elif isinstance(field_value, date) and not is_date_only:
+            parsed = datetime.combine(field_value, datetime.min.time())
+        else:
+            parsed = field_value
+        return parsed.date() if is_date_only and isinstance(parsed, datetime) else parsed
+
+    @staticmethod
     def to_entity(document: Dict[str, Any]) -> Funcionario:
         """
         Converte documento MongoDB para entidade de domínio.
@@ -83,39 +97,25 @@ class FuncionarioModel:
         Returns:
             Instância da entidade Funcionario
         """
-        # Criar Value Objects
         email = Email(document["email"])
         cargo = Cargo(document["cargo"])
-        
-        telefone = None
-        if document.get("telefone"):
-            telefone = Telefone(document["telefone"])
-        
-        # Converter datas com suporte a ambos os formatos (Date e string)
-        def convert_date_field(field_value, is_date_only=False):
-            if field_value is None:
-                return None
-            if isinstance(field_value, str):
-                dt = datetime.fromisoformat(field_value.replace('Z', '+00:00'))
-                return dt.date() if is_date_only else dt
-            elif isinstance(field_value, datetime):
-                return field_value.date() if is_date_only else field_value
-            elif isinstance(field_value, date) and not is_date_only:
-                return datetime.combine(field_value, datetime.min.time())
-            else:
-                return field_value
-        
-        data_admissao = convert_date_field(document["data_admissao"], is_date_only=True)
-        created_at = convert_date_field(
+        telefone = Telefone(document["telefone"]) if document.get("telefone") else None
+
+        data_admissao = FuncionarioModel._convert_date_field(
+            document["data_admissao"], is_date_only=True
+        )
+        created_at = FuncionarioModel._convert_date_field(
             document.get("created_at"),
             is_date_only=False,
         ) or datetime.now()
-        updated_at = convert_date_field(document.get("updated_at"), is_date_only=False)
+        updated_at = FuncionarioModel._convert_date_field(document.get("updated_at"))
         
         # Suporte a data_nascimento
         data_nascimento = None
         if document.get("data_nascimento"):
-            data_nascimento = convert_date_field(document["data_nascimento"], is_date_only=True)
+            data_nascimento = FuncionarioModel._convert_date_field(
+                document["data_nascimento"], is_date_only=True
+            )
         
         # Criar instância do Funcionario
         # Suporte a ambos os nomes de campo para compatibilidade (nome antigo vs nome_completo novo)
@@ -156,6 +156,19 @@ class FuncionarioModel:
         return funcionario
     
     @staticmethod
+    def _set_optional_update(
+        set_operations: Dict[str, Any],
+        unset_operations: Dict[str, Any],
+        field_name: str,
+        value: Any,
+        empty_is_missing: bool = False,
+    ) -> None:
+        if value is None or (empty_is_missing and not value):
+            unset_operations[field_name] = ""
+            return
+        set_operations[field_name] = value
+
+    @staticmethod
     def to_update_document(
         funcionario: Funcionario,
         campos_permitidos: Optional[list] = None
@@ -191,35 +204,18 @@ class FuncionarioModel:
             set_operations["ativo"] = funcionario.ativo
         
         # Campo de atualização sempre deve ser definido
-        if "updated_at" in campos_permitidos:
-            set_operations["updated_at"] = funcionario.updated_at if funcionario.updated_at else datetime.now()  # Date, não string
-        
-        # Campos opcionais
-        if "telefone" in campos_permitidos:
-            if funcionario.telefone:
-                set_operations["telefone"] = funcionario.telefone.value
-            else:
-                unset_operations["telefone"] = ""
-        
-        if "departamento" in campos_permitidos:
-            if funcionario.departamento:
-                set_operations["departamento"] = funcionario.departamento
-            else:
-                unset_operations["departamento"] = ""
-        
-        if "salario" in campos_permitidos:
-            if funcionario.salario is not None:
-                set_operations["salario"] = float(funcionario.salario)
-            else:
-                unset_operations["salario"] = ""
+        optional_values = (
+            ("telefone", funcionario.telefone.value if funcionario.telefone else None, True),
+            ("departamento", funcionario.departamento, True),
+            ("salario", float(funcionario.salario) if funcionario.salario is not None else None, False),
+        )
+        for field_name, value, empty_is_missing in optional_values:
+            if field_name in campos_permitidos:
+                FuncionarioModel._set_optional_update(
+                    set_operations, unset_operations, field_name, value, empty_is_missing
+                )
 
-        if "updated_at" not in set_operations:
-            set_operations["updated_at"] = (
-                funcionario.updated_at
-                if funcionario.updated_at
-                else datetime.now()
-            )
-        
+        set_operations["updated_at"] = funcionario.updated_at or datetime.now()
         # Construir documento de update
         update_doc = {}
         
@@ -232,76 +228,39 @@ class FuncionarioModel:
         return update_doc
     
     @staticmethod
+    def _is_valid_date(value: Any, date_only: bool = False) -> bool:
+        if isinstance(value, str):
+            try:
+                datetime.fromisoformat(value.replace('Z', '+00:00'))
+                return True
+            except ValueError:
+                return False
+        expected_types = (datetime, date) if date_only else (datetime,)
+        return isinstance(value, expected_types)
+
+    @staticmethod
     def validate_document(document: Dict[str, Any]) -> bool:
-        """
-        Valida se um documento MongoDB está no formato esperado.
-        
-        Args:
-            document: Documento do MongoDB
-            
-        Returns:
-            True se válido, False caso contrário
-        """
-        required_fields = [
-            "email", "cargo", "data_admissao", 
-            "ativo", "created_at"
-        ]
-        
-        # Verificar campos obrigatórios
-        for field in required_fields:
-            if field not in document:
-                return False
-                
-        # Nome pode ser "nome" (formato antigo) ou "nome_completo" (formato novo)
-        if not (document.get("nome") or document.get("nome_completo")):
+        """Return whether a MongoDB document has the expected field types."""
+        required_fields = ('email', 'cargo', 'data_admissao', 'ativo', 'created_at')
+        if any(field not in document for field in required_fields):
             return False
-        
-        # Verificar tipos básicos
-        nome_field = document.get("nome_completo") or document.get("nome")
-        if not isinstance(nome_field, str):
+
+        nome = document.get('nome_completo') or document.get('nome')
+        if not isinstance(nome, str):
             return False
-        
-        if not isinstance(document["email"], str):
+        if not isinstance(document['email'], str) or not isinstance(document['cargo'], str):
             return False
-        
-        if not isinstance(document["cargo"], str):
+        if not isinstance(document['ativo'], bool):
             return False
-        
-        if not isinstance(document["ativo"], bool):
+        if not FuncionarioModel._is_valid_date(document['data_admissao'], date_only=True):
             return False
-        
-        # Verificar formato de datas (ISO format ou datetime)
-        try:
-            # Verificar data_admissao
-            if isinstance(document["data_admissao"], str):
-                datetime.fromisoformat(document["data_admissao"])
-            elif not isinstance(document["data_admissao"], (datetime, date)):
-                return False
-                
-            # Verificar created_at
-            if isinstance(document["created_at"], str):
-                datetime.fromisoformat(document["created_at"])
-            elif not isinstance(document["created_at"], datetime):
-                return False
-            
-            # Verificar updated_at se existe
-            if document.get("updated_at"):
-                if isinstance(document["updated_at"], str):
-                    datetime.fromisoformat(document["updated_at"])
-                elif not isinstance(document["updated_at"], datetime):
-                    return False
-        except ValueError:
+        if not FuncionarioModel._is_valid_date(document['created_at']):
             return False
-        
-        # Verificar campos opcionais se existirem
-        if "telefone" in document and not isinstance(document["telefone"], str):
+        if document.get('updated_at') and not FuncionarioModel._is_valid_date(document['updated_at']):
             return False
-        
-        if "departamento" in document and not isinstance(document["departamento"], str):
+        if 'telefone' in document and not isinstance(document['telefone'], str):
             return False
-        
-        return True
-    
+        return 'departamento' not in document or isinstance(document['departamento'], str)
     @staticmethod
     def get_projection_fields() -> Dict[str, int]:
         """

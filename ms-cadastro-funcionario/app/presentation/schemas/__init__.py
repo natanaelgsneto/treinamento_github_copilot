@@ -308,7 +308,7 @@ def validate_installation():
         funcionario = FuncionarioCreateSchema(**test_data)
         
         # Testa serialização
-        serialized = SchemaSerializer.serialize_model(funcionario)
+        SchemaSerializer.serialize_model(funcionario)
         
         print("✅ Todos os schemas instalados e funcionando corretamente!")
         return True

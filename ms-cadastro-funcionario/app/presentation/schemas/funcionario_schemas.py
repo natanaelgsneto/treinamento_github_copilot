@@ -5,7 +5,7 @@ Este módulo contém todos os schemas de entrada, saída e validação
 para as operações CRUD de funcionários.
 """
 
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 from typing import Any, List, Optional
 from pydantic import ConfigDict, Field, field_validator, model_validator
 from decimal import Decimal
@@ -13,6 +13,20 @@ from decimal import Decimal
 from .base import BaseSchema, TimestampMixin, PaginationMixin
 from .validators import CustomValidators
 
+
+EXAMPLE_EMPLOYEE_NAME = "João Silva Santos"
+
+EXAMPLE_EMPLOYEE_EMAIL = "joao.santos@company.com"
+
+EMPLOYEE_ROLE_DESCRIPTION = "Cargo do funcionário"
+
+EXAMPLE_EMPLOYEE_ROLE = "Desenvolvedor Senior"
+
+EXAMPLE_EMPLOYEE_PHONE = "(11) 99999-9999"
+
+EMPLOYEE_SALARY_DESCRIPTION = "Salário do funcionário"
+
+EXAMPLE_EMPLOYEE_TIMESTAMP = "2024-01-15T10:00:00Z"
 
 class FuncionarioCreateSchema(BaseSchema):
     """
@@ -26,22 +40,22 @@ class FuncionarioCreateSchema(BaseSchema):
         ...,
         max_length=100,
         description="Nome completo do funcionário (mínimo 2 palavras)",
-        examples=["João Silva Santos"]
+        examples=[EXAMPLE_EMPLOYEE_NAME]
     )
     
     email: str = Field(
         ...,
         max_length=254,
         description="Email único do funcionário",
-        examples=["joao.santos@company.com"],
+        examples=[EXAMPLE_EMPLOYEE_EMAIL],
         json_schema_extra={"format": "email"},
     )
     
     cargo: str = Field(
         ...,
         max_length=50,
-        description="Cargo do funcionário",
-        examples=["Desenvolvedor Senior"]
+        description=EMPLOYEE_ROLE_DESCRIPTION,
+        examples=[EXAMPLE_EMPLOYEE_ROLE]
     )
     
     data_admissao: date = Field(
@@ -54,7 +68,7 @@ class FuncionarioCreateSchema(BaseSchema):
         None,
         max_length=20,
         description="Telefone no formato brasileiro",
-        examples=["(11) 99999-9999"]
+        examples=[EXAMPLE_EMPLOYEE_PHONE]
     )
     
     departamento: Optional[str] = Field(
@@ -66,7 +80,7 @@ class FuncionarioCreateSchema(BaseSchema):
     
     salario: Optional[Decimal] = Field(
         None,
-        description="Salário do funcionário",
+        description=EMPLOYEE_SALARY_DESCRIPTION,
         examples=[5000.00]
     )
 
@@ -123,11 +137,11 @@ class FuncionarioCreateSchema(BaseSchema):
     model_config = ConfigDict(
         json_schema_extra={
             "example": {
-                "nome_completo": "João Silva Santos",
-                "email": "joao.santos@company.com",
-                "cargo": "Desenvolvedor Senior",
+                "nome_completo": EXAMPLE_EMPLOYEE_NAME,
+                "email": EXAMPLE_EMPLOYEE_EMAIL,
+                "cargo": EXAMPLE_EMPLOYEE_ROLE,
                 "data_admissao": "2023-01-15",
-                "telefone": "(11) 99999-9999",
+                "telefone": EXAMPLE_EMPLOYEE_PHONE,
                 "departamento": "Tecnologia",
                 "salario": 5000.00
             }
@@ -147,13 +161,13 @@ class FuncionarioUpdateSchema(BaseSchema):
         None,
         max_length=100,
         description="Nome completo do funcionário",
-        examples=["João Silva Santos"]
+        examples=[EXAMPLE_EMPLOYEE_NAME]
     )
     
     cargo: Optional[str] = Field(
         None,
         max_length=50,
-        description="Cargo do funcionário",
+        description=EMPLOYEE_ROLE_DESCRIPTION,
         examples=["Tech Lead"]
     )
     
@@ -173,7 +187,7 @@ class FuncionarioUpdateSchema(BaseSchema):
     
     salario: Optional[Decimal] = Field(
         None,
-        description="Salário do funcionário",
+        description=EMPLOYEE_SALARY_DESCRIPTION,
         examples=[6000.00]
     )
 
@@ -309,19 +323,19 @@ class FuncionarioResponseSchema(BaseSchema, TimestampMixin):
     nome_completo: str = Field(
         ...,
         description="Nome completo do funcionário",
-        examples=["João Silva Santos"]
+        examples=[EXAMPLE_EMPLOYEE_NAME]
     )
     
     email: str = Field(
         ...,
         description="Email do funcionário",
-        examples=["joao.santos@company.com"]
+        examples=[EXAMPLE_EMPLOYEE_EMAIL]
     )
     
     cargo: str = Field(
         ...,
-        description="Cargo do funcionário",
-        examples=["Desenvolvedor Senior"]
+        description=EMPLOYEE_ROLE_DESCRIPTION,
+        examples=[EXAMPLE_EMPLOYEE_ROLE]
     )
     
     data_admissao: date = Field(
@@ -333,7 +347,7 @@ class FuncionarioResponseSchema(BaseSchema, TimestampMixin):
     telefone: Optional[str] = Field(
         None,
         description="Telefone formatado",
-        examples=["(11) 99999-9999"]
+        examples=[EXAMPLE_EMPLOYEE_PHONE]
     )
     
     departamento: Optional[str] = Field(
@@ -344,7 +358,7 @@ class FuncionarioResponseSchema(BaseSchema, TimestampMixin):
     
     salario: Optional[Decimal] = Field(
         None,
-        description="Salário do funcionário",
+        description=EMPLOYEE_SALARY_DESCRIPTION,
         examples=[5000.00]
     )
     
@@ -362,16 +376,16 @@ class FuncionarioResponseSchema(BaseSchema, TimestampMixin):
         json_schema_extra={
             "example": {
                 "id": "60d5ecb74b24c3b3d8f8e1a2",
-                "nome_completo": "João Silva Santos",
-                "email": "joao.santos@company.com",
-                "cargo": "Desenvolvedor Senior",
+                "nome_completo": EXAMPLE_EMPLOYEE_NAME,
+                "email": EXAMPLE_EMPLOYEE_EMAIL,
+                "cargo": EXAMPLE_EMPLOYEE_ROLE,
                 "data_admissao": "2023-01-15",
-                "telefone": "(11) 99999-9999",
+                "telefone": EXAMPLE_EMPLOYEE_PHONE,
                 "departamento": "Tecnologia",
                 "salario": 5000.00,
                 "ativo": False,
-                "created_at": "2024-01-15T10:00:00Z",
-                "updated_at": "2024-01-15T10:00:00Z"
+                "created_at": EXAMPLE_EMPLOYEE_TIMESTAMP,
+                "updated_at": EXAMPLE_EMPLOYEE_TIMESTAMP
             }
         }
     )
@@ -456,7 +470,7 @@ class FuncionarioListQuerySchema(BaseSchema):
                 {
                     "skip": 0,
                     "limit": 10,
-                    "cargo": "Desenvolvedor Senior"
+                    "cargo": EXAMPLE_EMPLOYEE_ROLE
                 },
                 {
                     "skip": 15,
@@ -493,15 +507,15 @@ class FuncionarioListResponseSchema(BaseSchema, PaginationMixin):
                 "funcionarios": [
                     {
                         "id": "60d5ecb74b24c3b3d8f8e1a2",
-                        "nome_completo": "João Silva Santos",
-                        "email": "joao.santos@company.com",
-                        "cargo": "Desenvolvedor Senior",
+                        "nome_completo": EXAMPLE_EMPLOYEE_NAME,
+                        "email": EXAMPLE_EMPLOYEE_EMAIL,
+                        "cargo": EXAMPLE_EMPLOYEE_ROLE,
                         "data_admissao": "2023-01-15",
-                        "telefone": "(11) 99999-9999",
+                        "telefone": EXAMPLE_EMPLOYEE_PHONE,
                         "departamento": "Tecnologia",
                         "ativo": False,
-                        "created_at": "2024-01-15T10:00:00Z",
-                        "updated_at": "2024-01-15T10:00:00Z"
+                        "created_at": EXAMPLE_EMPLOYEE_TIMESTAMP,
+                        "updated_at": EXAMPLE_EMPLOYEE_TIMESTAMP
                     }
                 ],
                 "total": 25,
@@ -525,7 +539,7 @@ class FuncionarioDeleteSchema(BaseSchema):
     )
     
     deleted_at: datetime = Field(
-        default_factory=datetime.utcnow,
+        default_factory=lambda: datetime.now(timezone.utc),
         description="Timestamp da exclusão",
         examples=["2024-01-15T10:30:00Z"]
     )

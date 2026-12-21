@@ -7,9 +7,9 @@ serialização e tratamento de erros.
 """
 
 from typing import Dict, Any, List, Optional, Type, Union, Callable
+from datetime import datetime, timezone
 from functools import wraps
 import json
-from datetime import datetime
 from decimal import Decimal
 
 from fastapi import Request, Response, HTTPException, status
@@ -20,6 +20,12 @@ from starlette.middleware.base import BaseHTTPMiddleware
 from .response_schemas import ErrorResponseSchema, ValidationErrorSchema
 from .config import ErrorMessages, SchemaConfig
 
+
+INTERNAL_SERVER_ERROR_MESSAGE = "Erro interno do servidor"
+
+JSON_MEDIA_TYPE = "application/json"
+
+EXAMPLE_MIDDLEWARE_TIMESTAMP = "2024-01-15T10:30:00Z"
 
 class SchemaValidationMiddleware(BaseHTTPMiddleware):
     """
@@ -337,7 +343,7 @@ class ValidationErrorHandler:
             success=False,
             message="Erro na validação dos dados",
             error=formatted_error,
-            timestamp=datetime.utcnow()
+            timestamp=datetime.now(timezone.utc)
         )
         
         return JSONResponse(
@@ -408,6 +414,8 @@ def validate_schema(schema_class: Type[BaseModel]):
             try:
                 # Executa função original
                 result = await func(*args, **kwargs)
+                if isinstance(result, dict):
+                    return schema_class.model_validate(result)
                 return result
             except ValidationError as e:
                 # Trata erros de validação
@@ -419,12 +427,12 @@ def validate_schema(schema_class: Type[BaseModel]):
                 # Trata outros erros
                 error_response = ErrorResponseSchema(
                     success=False,
-                    message="Erro interno do servidor",
+                    message=INTERNAL_SERVER_ERROR_MESSAGE,
                     error={
                         "type": type(e).__name__,
                         "message": str(e)
                     },
-                    timestamp=datetime.utcnow()
+                    timestamp=datetime.now(timezone.utc)
                 )
                 
                 return JSONResponse(
@@ -521,7 +529,7 @@ class FastAPISchemaIntegration:
             400: {
                 "description": "Requisição inválida",
                 "content": {
-                    "application/json": {
+                    JSON_MEDIA_TYPE: {
                         "example": {
                             "success": False,
                             "message": "Dados inválidos na requisição",
@@ -529,7 +537,7 @@ class FastAPISchemaIntegration:
                                 "type": "BadRequestError",
                                 "message": "Parâmetros inválidos"
                             },
-                            "timestamp": "2024-01-15T10:30:00Z"
+                            "timestamp": EXAMPLE_MIDDLEWARE_TIMESTAMP
                         }
                     }
                 }
@@ -537,7 +545,7 @@ class FastAPISchemaIntegration:
             404: {
                 "description": "Recurso não encontrado",
                 "content": {
-                    "application/json": {
+                    JSON_MEDIA_TYPE: {
                         "example": {
                             "success": False,
                             "message": "Funcionário não encontrado",
@@ -545,7 +553,7 @@ class FastAPISchemaIntegration:
                                 "type": "NotFoundError",
                                 "message": "Funcionário com ID especificado não existe"
                             },
-                            "timestamp": "2024-01-15T10:30:00Z"
+                            "timestamp": EXAMPLE_MIDDLEWARE_TIMESTAMP
                         }
                     }
                 }
@@ -553,7 +561,7 @@ class FastAPISchemaIntegration:
             422: {
                 "description": "Erro de validação",
                 "content": {
-                    "application/json": {
+                    JSON_MEDIA_TYPE: {
                         "example": {
                             "success": False,
                             "message": "Erro na validação dos dados",
@@ -567,23 +575,23 @@ class FastAPISchemaIntegration:
                                     }
                                 ]
                             },
-                            "timestamp": "2024-01-15T10:30:00Z"
+                            "timestamp": EXAMPLE_MIDDLEWARE_TIMESTAMP
                         }
                     }
                 }
             },
             500: {
-                "description": "Erro interno do servidor",
+                "description": INTERNAL_SERVER_ERROR_MESSAGE,
                 "content": {
-                    "application/json": {
+                    JSON_MEDIA_TYPE: {
                         "example": {
                             "success": False,
-                            "message": "Erro interno do servidor",
+                            "message": INTERNAL_SERVER_ERROR_MESSAGE,
                             "error": {
                                 "type": "InternalServerError",
                                 "message": "Erro inesperado no processamento"
                             },
-                            "timestamp": "2024-01-15T10:30:00Z"
+                            "timestamp": EXAMPLE_MIDDLEWARE_TIMESTAMP
                         }
                     }
                 }

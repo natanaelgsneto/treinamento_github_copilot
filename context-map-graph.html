@@ -1,0 +1,73 @@
+<div id="context-map-graph" aria-label="Diagrama do contexto do microserviço de cadastro de funcionários">
+  <style>
+    #context-map-graph {
+      color-scheme: light dark;
+      --foreground: CanvasText;
+      --card: Canvas;
+      --card-foreground: CanvasText;
+      --muted: ButtonFace;
+      --muted-foreground: GrayText;
+      --border: ButtonBorder;
+      --viz-series-1: LinkText;
+      --viz-series-2: Highlight;
+      --viz-series-3: AccentColor;
+      color: var(--foreground);
+      font: 400 14px/1.4 var(--font-sans, system-ui, sans-serif);
+      width: 100%;
+    }
+    #context-map-graph svg { display: block; width: 100%; height: auto; }
+    #context-map-graph .node { fill: color-mix(in srgb, var(--viz-series-1) 10%, var(--card)); stroke: var(--viz-series-1); stroke-width: 1.5; }
+    #context-map-graph .node-app { fill: color-mix(in srgb, var(--viz-series-2) 11%, var(--card)); stroke: var(--viz-series-2); }
+    #context-map-graph .node-data { fill: color-mix(in srgb, var(--viz-series-3) 12%, var(--card)); stroke: var(--viz-series-3); }
+    #context-map-graph .node-cross { fill: color-mix(in srgb, var(--muted) 30%, var(--card)); stroke: var(--border); }
+    #context-map-graph .edge { fill: none; stroke: var(--viz-series-1); stroke-width: 2; marker-end: url(#arrow-main); }
+    #context-map-graph .edge-app { stroke: var(--viz-series-2); marker-end: url(#arrow-app); }
+    #context-map-graph .edge-data { stroke: var(--viz-series-3); marker-end: url(#arrow-data); }
+    #context-map-graph text { fill: var(--card-foreground); text-anchor: middle; }
+    #context-map-graph .label { font-size: 14px; font-weight: 600; }
+    #context-map-graph .sub { font-size: 11px; fill: var(--muted-foreground); }
+    #context-map-graph .section { font-size: 12px; font-weight: 600; fill: var(--muted-foreground); letter-spacing: .04em; }
+    @media (max-width: 560px) { #context-map-graph .label { font-size: 12px; } #context-map-graph .sub { font-size: 10px; } }
+  </style>
+  <svg viewBox="0 0 760 470" role="img" aria-labelledby="ctx-title ctx-desc">
+    <title id="ctx-title">Contexto do microserviço de cadastro de funcionários</title>
+    <desc id="ctx-desc">Fluxo HTTP pelas camadas de apresentação e aplicação até o domínio e a persistência MongoDB, com infraestrutura e preocupações transversais.</desc>
+    <defs>
+      <marker id="arrow-main" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="var(--viz-series-1)"/></marker>
+      <marker id="arrow-app" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="var(--viz-series-2)"/></marker>
+      <marker id="arrow-data" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="var(--viz-series-3)"/></marker>
+    </defs>
+
+    <text class="section" x="380" y="25">FLUXO PRINCIPAL DA API</text>
+    <path class="edge" d="M135 91 H167"/><path class="edge" d="M285 91 H317"/><path class="edge-app" d="M435 91 H467"/><path class="edge-data" d="M585 91 H617"/>
+    <rect class="node" x="20" y="53" width="115" height="76" rx="12"/>
+    <text class="label" x="77" y="84"><tspan x="77">Router HTTP</tspan><tspan class="sub" x="77" dy="20">/api/v1</tspan></text>
+    <rect class="node" x="167" y="53" width="118" height="76" rx="12"/>
+    <text class="label" x="226" y="84"><tspan x="226">Controller</tspan><tspan class="sub" x="226" dy="20">entrada e saída</tspan></text>
+    <rect class="node-app" x="317" y="53" width="118" height="76" rx="12"/>
+    <text class="label" x="376" y="84"><tspan x="376">Aplicação</tspan><tspan class="sub" x="376" dy="20">coordinator + casos de uso</tspan></text>
+    <rect class="node" x="467" y="53" width="118" height="76" rx="12"/>
+    <text class="label" x="526" y="84"><tspan x="526">Repositório</tspan><tspan class="sub" x="526" dy="20">contrato e Mongo</tspan></text>
+    <rect class="node-data" x="617" y="53" width="123" height="76" rx="12"/>
+    <text class="label" x="678" y="84"><tspan x="678">MongoDB</tspan><tspan class="sub" x="678" dy="20">funcionarios</tspan></text>
+
+    <text class="section" x="380" y="184">REGRAS E MODELO DE DADOS</text>
+    <rect class="node-app" x="105" y="207" width="210" height="82" rx="12"/>
+    <text class="label" x="210" y="240"><tspan x="210">Domínio</tspan><tspan class="sub" x="210" dy="21">Funcionario • Email • Cargo • Telefone</tspan></text>
+    <rect class="node-data" x="445" y="207" width="210" height="82" rx="12"/>
+    <text class="label" x="550" y="240"><tspan x="550">Modelo de persistência</tspan><tspan class="sub" x="550" dy="21">conversão entidade ↔ documento</tspan></text>
+    <path class="edge-app" d="M376 129 V165 H210 V205"/>
+    <path class="edge-data" d="M526 129 V165 H550 V205"/>
+    <path class="edge-data" d="M445 248 H317"/>
+
+    <text class="section" x="380" y="337">SUPORTE TRANSVERSAL</text>
+    <rect class="node-cross" x="28" y="359" width="205" height="75" rx="12"/>
+    <text class="label" x="130" y="388"><tspan x="130">Configuração e ciclo de vida</tspan><tspan class="sub" x="130" dy="20">settings • conexão • índices</tspan></text>
+    <rect class="node-cross" x="277" y="359" width="205" height="75" rx="12"/>
+    <text class="label" x="380" y="388"><tspan x="380">HTTP e observabilidade</tspan><tspan class="sub" x="380" dy="20">middleware • erros • métricas • logs</tspan></text>
+    <rect class="node-cross" x="526" y="359" width="205" height="75" rx="12"/>
+    <text class="label" x="628" y="388"><tspan x="628">Testes</tspan><tspan class="sub" x="628" dy="20">domínio • aplicação • infraestrutura • API</tspan></text>
+    <path class="edge" d="M130 359 V316 H526 V131"/>
+    <path class="edge" d="M380 359 V131"/>
+  </svg>
+</div>

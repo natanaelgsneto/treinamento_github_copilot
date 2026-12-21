@@ -5,13 +5,15 @@ Este módulo define schemas para verificação de saúde da aplicação
 e seus componentes (banco de dados, serviços externos, etc.).
 """
 
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Dict, Any, Optional
 from pydantic import Field
 from enum import Enum
 
 from .base import BaseSchema
 
+
+EXAMPLE_HEALTH_TIMESTAMP = "2024-01-15T10:30:00Z"
 
 class HealthStatus(str, Enum):
     """
@@ -47,9 +49,9 @@ class ComponentHealthSchema(BaseSchema):
     )
     
     last_check: datetime = Field(
-        default_factory=datetime.utcnow,
+        default_factory=lambda: datetime.now(timezone.utc),
         description="Timestamp da última verificação",
-        example="2024-01-15T10:30:00Z"
+        example=EXAMPLE_HEALTH_TIMESTAMP
     )
     
     details: Optional[Dict[str, Any]] = Field(
@@ -89,7 +91,7 @@ class DatabaseHealthSchema(ComponentHealthSchema):
                 "status": "healthy",
                 "message": "Conexão com MongoDB funcionando normalmente",
                 "response_time_ms": 12.3,
-                "last_check": "2024-01-15T10:30:00Z",
+                "last_check": EXAMPLE_HEALTH_TIMESTAMP,
                 "connection_pool_size": 10,
                 "active_connections": 3,
                 "database_version": "7.0.4"
@@ -132,7 +134,7 @@ class ApplicationHealthSchema(ComponentHealthSchema):
             "example": {
                 "status": "healthy",
                 "message": "Aplicação funcionando normalmente",
-                "last_check": "2024-01-15T10:30:00Z",
+                "last_check": EXAMPLE_HEALTH_TIMESTAMP,
                 "version": "1.0.0",
                 "uptime_seconds": 3600.5,
                 "environment": "production",
@@ -155,9 +157,9 @@ class HealthCheckResponseSchema(BaseSchema):
     )
     
     timestamp: datetime = Field(
-        default_factory=datetime.utcnow,
+        default_factory=lambda: datetime.now(timezone.utc),
         description="Timestamp da verificação geral",
-        example="2024-01-15T10:30:00Z"
+        example=EXAMPLE_HEALTH_TIMESTAMP
     )
     
     application: ApplicationHealthSchema = Field(
@@ -202,11 +204,11 @@ class HealthCheckResponseSchema(BaseSchema):
         json_schema_extra = {
             "example": {
                 "status": "healthy",
-                "timestamp": "2024-01-15T10:30:00Z",
+                "timestamp": EXAMPLE_HEALTH_TIMESTAMP,
                 "application": {
                     "status": "healthy",
                     "message": "Aplicação funcionando normalmente",
-                    "last_check": "2024-01-15T10:30:00Z",
+                    "last_check": EXAMPLE_HEALTH_TIMESTAMP,
                     "version": "1.0.0",
                     "uptime_seconds": 3600.5,
                     "environment": "production",
@@ -216,7 +218,7 @@ class HealthCheckResponseSchema(BaseSchema):
                     "status": "healthy",
                     "message": "Conexão com MongoDB funcionando normalmente",
                     "response_time_ms": 12.3,
-                    "last_check": "2024-01-15T10:30:00Z",
+                    "last_check": EXAMPLE_HEALTH_TIMESTAMP,
                     "connection_pool_size": 10,
                     "active_connections": 3,
                     "database_version": "7.0.4"
@@ -241,9 +243,9 @@ class LivenessProbeSchema(BaseSchema):
     )
     
     timestamp: datetime = Field(
-        default_factory=datetime.utcnow,
+        default_factory=lambda: datetime.now(timezone.utc),
         description="Timestamp da verificação",
-        example="2024-01-15T10:30:00Z"
+        example=EXAMPLE_HEALTH_TIMESTAMP
     )
     
     uptime_seconds: float = Field(
@@ -257,7 +259,7 @@ class LivenessProbeSchema(BaseSchema):
         json_schema_extra = {
             "example": {
                 "status": "healthy",
-                "timestamp": "2024-01-15T10:30:00Z",
+                "timestamp": EXAMPLE_HEALTH_TIMESTAMP,
                 "uptime_seconds": 3600.5
             }
         }
@@ -278,9 +280,9 @@ class ReadinessProbeSchema(BaseSchema):
     )
     
     timestamp: datetime = Field(
-        default_factory=datetime.utcnow,
+        default_factory=lambda: datetime.now(timezone.utc),
         description="Timestamp da verificação",
-        example="2024-01-15T10:30:00Z"
+        example=EXAMPLE_HEALTH_TIMESTAMP
     )
     
     database_ready: bool = Field(
@@ -306,7 +308,7 @@ class ReadinessProbeSchema(BaseSchema):
         json_schema_extra = {
             "example": {
                 "status": "healthy",
-                "timestamp": "2024-01-15T10:30:00Z",
+                "timestamp": EXAMPLE_HEALTH_TIMESTAMP,
                 "database_ready": True,
                 "dependencies_ready": True,
                 "ready_for_requests": True
@@ -364,9 +366,9 @@ class MetricsSchema(BaseSchema):
     )
     
     timestamp: datetime = Field(
-        default_factory=datetime.utcnow,
+        default_factory=lambda: datetime.now(timezone.utc),
         description="Timestamp das métricas",
-        example="2024-01-15T10:30:00Z"
+        example=EXAMPLE_HEALTH_TIMESTAMP
     )
     
     class Config:
@@ -380,6 +382,6 @@ class MetricsSchema(BaseSchema):
                 "active_connections": 23,
                 "memory_usage_mb": 256.8,
                 "cpu_usage_percent": 35.2,
-                "timestamp": "2024-01-15T10:30:00Z"
+                "timestamp": EXAMPLE_HEALTH_TIMESTAMP
             }
         }

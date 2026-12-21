@@ -6,6 +6,7 @@ para fornecer instâncias de controllers, coordinators e validadores.
 """
 
 from typing import Annotated
+from datetime import datetime, timezone
 from fastapi import Depends, Path, HTTPException, Request, status
 import re
 
@@ -203,7 +204,7 @@ async def get_health_dependencies() -> dict:
         "start_time": time.time(),
         "version": "1.0.0",
         "environment": settings.ENVIRONMENT,
-        "timestamp": datetime.utcnow(),
+        "timestamp": datetime.now(timezone.utc),
         "memory_usage": psutil.virtual_memory().percent,
         "cpu_usage": psutil.cpu_percent(interval=1)
     }
@@ -214,22 +215,19 @@ async def get_health_dependencies() -> dict:
 # ==========================================
 
 async def get_current_user():
-    """
-    Placeholder para autenticação futura.
-    
-    TODO: Implementar quando houver sistema de autenticação
-    """
-    pass
+    """Fail explicitly until an authentication provider is configured."""
+    raise HTTPException(
+        status_code=status.HTTP_501_NOT_IMPLEMENTED,
+        detail="Autenticação ainda não está configurada.",
+    )
 
 
 async def require_admin_role():
-    """
-    Placeholder para autorização futura.
-    
-    TODO: Implementar quando houver sistema de autorização
-    """
-    pass
-
+    """Fail explicitly until authentication and role checks are configured."""
+    raise HTTPException(
+        status_code=status.HTTP_501_NOT_IMPLEMENTED,
+        detail="Autorização por função ainda não está configurada.",
+    )
 
 # ==========================================
 # DEPENDÊNCIAS CUSTOMIZADAS
@@ -287,11 +285,12 @@ async def get_api_config() -> dict:
     Returns:
         Dict com configurações
     """
+    settings = get_settings()
     return {
         "title": "Microserviço de Cadastro de Funcionários",
         "version": "1.0.0",
         "description": "API para gerenciamento de funcionários da TechNovaMBA Solutions",
-        "cors_origins": ["*"],  # TODO: Restringir em produção
+        "cors_origins": (["*"] if settings.is_development() else settings.CORS_ALLOWED_ORIGINS),
         "request_timeout": 30,
         "max_request_size": 1024 * 1024,  # 1MB
         "rate_limit": {
@@ -321,6 +320,7 @@ def create_dependency_override(original_dependency, override_value):
     async def override_dependency():
         return override_value
     
+    override_dependency.__name__ = f"override_{getattr(original_dependency, '__name__', 'dependency')}"
     return override_dependency
 
 
@@ -336,9 +336,7 @@ def validate_dependency_chain():
     """
     try:
         # Testa criação do coordinator
-        factory = ApplicationCoordinatorFactory()
-        
-        # TODO: Adicionar mais validações conforme necessário
+        ApplicationCoordinatorFactory()
         return True
         
     except Exception as e:

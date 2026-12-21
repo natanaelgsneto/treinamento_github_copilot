@@ -33,7 +33,7 @@ class CPFValidator:
             return False
         
         # Remove formatação
-        cpf_numbers = re.sub(r'[^0-9]', '', cpf)
+        cpf_numbers = re.sub(r'\D', '', cpf)
         
         # Verifica se tem 11 dígitos
         if len(cpf_numbers) != 11:
@@ -131,7 +131,7 @@ class TelefoneValidator:
     
     # Regex para telefones brasileiros (celular e fixo)
     PHONE_PATTERN = re.compile(
-        r'^\(?\d{2}\)?[\s-]?(?:9\d{8}|\d{8})$'
+        r'^\(?\d{2}\)?[\s-]?(?:9\d{4}[\s-]?\d{4}|\d{4}[\s-]?\d{4})$'
     )
     
     @staticmethod
@@ -149,10 +149,13 @@ class TelefoneValidator:
             return True  # Telefone é opcional
         
         # Remove formatação para validação
-        phone_clean = re.sub(r'[^0-9]', '', telefone)
+        phone_clean = re.sub(r'\D', '', telefone)
         
         # Verifica se tem 10 (fixo) ou 11 (celular) dígitos
-        return len(phone_clean) in [10, 11] and TelefoneValidator.PHONE_PATTERN.match(telefone)
+        return (
+            len(phone_clean) in [10, 11]
+            and TelefoneValidator.PHONE_PATTERN.match(telefone) is not None
+        )
     
     @staticmethod
     def validate_and_raise(telefone: str, field_name: str = "telefone") -> None:

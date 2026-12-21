@@ -6,7 +6,7 @@ incluindo respostas de sucesso, erro e validação.
 """
 
 from typing import Any, Dict, List, Optional, Union, TypeVar, Generic
-from datetime import datetime
+from datetime import datetime, timezone
 from pydantic import Field
 
 from .base import BaseSchema
@@ -14,6 +14,20 @@ from .base import BaseSchema
 # Type variable para tornar SuccessResponseSchema genérico
 T = TypeVar('T')
 
+
+SUCCESS_DESCRIPTION = "Indica se a operação foi bem-sucedida"
+
+EXAMPLE_RESPONSE_TIMESTAMP = "2024-01-15T10:30:00Z"
+
+DUPLICATE_EMAIL_MESSAGE = "Email já existe no sistema"
+
+ERROR_TIMESTAMP_DESCRIPTION = "Timestamp do erro"
+
+EMPLOYEES_ENDPOINT_PATH = "/api/v1/funcionarios"
+
+EXAMPLE_RESPONSE_EMAIL = "joao.silva@company.com"
+
+EMAIL_FORMAT_ERROR = "Email deve ter formato válido"
 
 class SuccessResponseSchema(BaseSchema, Generic[T]):
     """
@@ -24,7 +38,7 @@ class SuccessResponseSchema(BaseSchema, Generic[T]):
     
     success: bool = Field(
         True, 
-        description="Indica se a operação foi bem-sucedida",
+        description=SUCCESS_DESCRIPTION,
         example=True
     )
     
@@ -41,9 +55,9 @@ class SuccessResponseSchema(BaseSchema, Generic[T]):
     )
     
     timestamp: datetime = Field(
-        default_factory=datetime.utcnow,
+        default_factory=lambda: datetime.now(timezone.utc),
         description="Timestamp da resposta",
-        example="2024-01-15T10:30:00Z"
+        example=EXAMPLE_RESPONSE_TIMESTAMP
     )
     
     class Config:
@@ -59,7 +73,7 @@ class SuccessResponseSchema(BaseSchema, Generic[T]):
                         "email": "joao.santos@company.com",
                         "cargo": "Desenvolvedor Senior"
                     },
-                    "timestamp": "2024-01-15T10:30:00Z"
+                    "timestamp": EXAMPLE_RESPONSE_TIMESTAMP
                 }
             ]
         }
@@ -74,7 +88,7 @@ class ErrorResponseSchema(BaseSchema):
     
     success: bool = Field(
         False, 
-        description="Indica se a operação foi bem-sucedida",
+        description=SUCCESS_DESCRIPTION,
         example=False
     )
     
@@ -93,19 +107,19 @@ class ErrorResponseSchema(BaseSchema):
     details: Optional[Dict[str, Any]] = Field(
         None, 
         description="Detalhes adicionais sobre o erro",
-        example={"field": "email", "reason": "Email já existe no sistema"}
+        example={"field": "email", "reason": DUPLICATE_EMAIL_MESSAGE}
     )
     
     timestamp: datetime = Field(
-        default_factory=datetime.utcnow,
-        description="Timestamp do erro",
-        example="2024-01-15T10:30:00Z"
+        default_factory=lambda: datetime.now(timezone.utc),
+        description=ERROR_TIMESTAMP_DESCRIPTION,
+        example=EXAMPLE_RESPONSE_TIMESTAMP
     )
     
     path: Optional[str] = Field(
         None,
         description="Caminho da API onde o erro ocorreu",
-        example="/api/v1/funcionarios"
+        example=EMPLOYEES_ENDPOINT_PATH
     )
     
     class Config:
@@ -115,13 +129,13 @@ class ErrorResponseSchema(BaseSchema):
                 {
                     "success": False,
                     "error": "DUPLICATE_EMAIL",
-                    "message": "Email já existe no sistema",
+                    "message": DUPLICATE_EMAIL_MESSAGE,
                     "details": {
-                        "email": "joao.silva@company.com",
+                        "email": EXAMPLE_RESPONSE_EMAIL,
                         "field": "email"
                     },
-                    "timestamp": "2024-01-15T10:30:00Z",
-                    "path": "/api/v1/funcionarios"
+                    "timestamp": EXAMPLE_RESPONSE_TIMESTAMP,
+                    "path": EMPLOYEES_ENDPOINT_PATH
                 }
             ]
         }
@@ -141,7 +155,7 @@ class ValidationErrorDetailSchema(BaseSchema):
     message: str = Field(
         ..., 
         description="Mensagem específica do erro de validação",
-        example="Email deve ter formato válido"
+        example=EMAIL_FORMAT_ERROR
     )
     
     value: Optional[Any] = Field(
@@ -167,7 +181,7 @@ class ValidationErrorSchema(BaseSchema):
     
     success: bool = Field(
         False, 
-        description="Indica se a operação foi bem-sucedida",
+        description=SUCCESS_DESCRIPTION,
         example=False
     )
     
@@ -189,7 +203,7 @@ class ValidationErrorSchema(BaseSchema):
         example=[
             {
                 "field": "email",
-                "message": "Email deve ter formato válido",
+                "message": EMAIL_FORMAT_ERROR,
                 "value": "invalid-email",
                 "code": "INVALID_FORMAT"
             }
@@ -197,15 +211,15 @@ class ValidationErrorSchema(BaseSchema):
     )
     
     timestamp: datetime = Field(
-        default_factory=datetime.utcnow,
-        description="Timestamp do erro",
-        example="2024-01-15T10:30:00Z"
+        default_factory=lambda: datetime.now(timezone.utc),
+        description=ERROR_TIMESTAMP_DESCRIPTION,
+        example=EXAMPLE_RESPONSE_TIMESTAMP
     )
     
     path: Optional[str] = Field(
         None,
         description="Caminho da API onde o erro ocorreu",
-        example="/api/v1/funcionarios"
+        example=EMPLOYEES_ENDPOINT_PATH
     )
     
     class Config:
@@ -219,7 +233,7 @@ class ValidationErrorSchema(BaseSchema):
                     "errors": [
                         {
                             "field": "email",
-                            "message": "Email deve ter formato válido",
+                            "message": EMAIL_FORMAT_ERROR,
                             "value": "invalid-email",
                             "code": "INVALID_FORMAT"
                         },
@@ -229,8 +243,8 @@ class ValidationErrorSchema(BaseSchema):
                             "code": "INVALID_LENGTH"
                         }
                     ],
-                    "timestamp": "2024-01-15T10:30:00Z",
-                    "path": "/api/v1/funcionarios"
+                    "timestamp": EXAMPLE_RESPONSE_TIMESTAMP,
+                    "path": EMPLOYEES_ENDPOINT_PATH
                 }
             ]
         }
@@ -243,7 +257,7 @@ class NotFoundErrorSchema(BaseSchema):
     
     success: bool = Field(
         False, 
-        description="Indica se a operação foi bem-sucedida",
+        description=SUCCESS_DESCRIPTION,
         example=False
     )
     
@@ -272,9 +286,9 @@ class NotFoundErrorSchema(BaseSchema):
     )
     
     timestamp: datetime = Field(
-        default_factory=datetime.utcnow,
-        description="Timestamp do erro",
-        example="2024-01-15T10:30:00Z"
+        default_factory=lambda: datetime.now(timezone.utc),
+        description=ERROR_TIMESTAMP_DESCRIPTION,
+        example=EXAMPLE_RESPONSE_TIMESTAMP
     )
     
     class Config:
@@ -287,7 +301,7 @@ class NotFoundErrorSchema(BaseSchema):
                     "message": "Funcionário não encontrado",
                     "resource": "funcionario",
                     "identifier": "60d5ecb74b24c3b3d8f8e1a2",
-                    "timestamp": "2024-01-15T10:30:00Z"
+                    "timestamp": EXAMPLE_RESPONSE_TIMESTAMP
                 }
             ]
         }
@@ -300,7 +314,7 @@ class ConflictErrorSchema(BaseSchema):
     
     success: bool = Field(
         False, 
-        description="Indica se a operação foi bem-sucedida",
+        description=SUCCESS_DESCRIPTION,
         example=False
     )
     
@@ -313,7 +327,7 @@ class ConflictErrorSchema(BaseSchema):
     message: str = Field(
         ..., 
         description="Mensagem descritiva do conflito",
-        example="Email já existe no sistema"
+        example=DUPLICATE_EMAIL_MESSAGE
     )
     
     conflict_field: str = Field(
@@ -325,13 +339,13 @@ class ConflictErrorSchema(BaseSchema):
     conflict_value: Optional[str] = Field(
         None,
         description="Valor que causou o conflito",
-        example="joao.silva@company.com"
+        example=EXAMPLE_RESPONSE_EMAIL
     )
     
     timestamp: datetime = Field(
-        default_factory=datetime.utcnow,
-        description="Timestamp do erro",
-        example="2024-01-15T10:30:00Z"
+        default_factory=lambda: datetime.now(timezone.utc),
+        description=ERROR_TIMESTAMP_DESCRIPTION,
+        example=EXAMPLE_RESPONSE_TIMESTAMP
     )
     
     class Config:
@@ -341,10 +355,10 @@ class ConflictErrorSchema(BaseSchema):
                 {
                     "success": False,
                     "error": "CONFLICT",
-                    "message": "Email já existe no sistema",
+                    "message": DUPLICATE_EMAIL_MESSAGE,
                     "conflict_field": "email",
-                    "conflict_value": "joao.silva@company.com",
-                    "timestamp": "2024-01-15T10:30:00Z"
+                    "conflict_value": EXAMPLE_RESPONSE_EMAIL,
+                    "timestamp": EXAMPLE_RESPONSE_TIMESTAMP
                 }
             ]
         }

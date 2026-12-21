@@ -1,7 +1,7 @@
 """Repositório assíncrono de funcionários implementado sobre MongoDB."""
 
 import logging
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Dict, List, NoReturn, Optional
 
 from bson import ObjectId
@@ -19,6 +19,8 @@ from app.domain.repositories.funcionario_repository import (
     AbstractFuncionarioRepository,
 )
 from app.infrastructure.database.models import FuncionarioModel
+
+INVALID_EMPLOYEE_ID_MESSAGE = "ID do funcionário inválido"
 
 logger = logging.getLogger(__name__)
 
@@ -130,10 +132,10 @@ class FuncionarioRepositoryImpl(AbstractFuncionarioRepository):
             raise DadosInvalidosException(
                 "id",
                 funcionario.id,
-                "ID do funcionário inválido",
+                INVALID_EMPLOYEE_ID_MESSAGE,
             )
 
-        funcionario.updated_at = datetime.utcnow()
+        funcionario.updated_at = datetime.now(timezone.utc)
         update_document = FuncionarioModel.to_update_document(
             funcionario,
             campos_permitidos=[
@@ -172,7 +174,7 @@ class FuncionarioRepositoryImpl(AbstractFuncionarioRepository):
             raise DadosInvalidosException(
                 "id",
                 funcionario_id,
-                "ID do funcionário inválido",
+                INVALID_EMPLOYEE_ID_MESSAGE,
             )
 
         try:
@@ -195,7 +197,7 @@ class FuncionarioRepositoryImpl(AbstractFuncionarioRepository):
                 raise DadosInvalidosException(
                     "id",
                     excluir_id,
-                    "ID do funcionário inválido",
+                    INVALID_EMPLOYEE_ID_MESSAGE,
                 )
             query["_id"] = {"$ne": ObjectId(excluir_id)}
 

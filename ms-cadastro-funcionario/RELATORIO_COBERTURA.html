@@ -1,0 +1,70 @@
+﻿<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Relatório de Cobertura</title><style>
+:root{font-family:'Segoe UI',Arial,sans-serif;color:#17212b;background:#f4f6f8}*{box-sizing:border-box}body{margin:0;padding:2rem 1rem}main{max-width:1100px;margin:auto}h1{margin-bottom:.35rem}.muted{color:#586574}.summary{display:flex;gap:1rem;flex-wrap:wrap;margin:1.5rem 0}.card{background:#fff;border:1px solid #dce2e8;border-radius:10px;padding:1rem;min-width:145px}.card strong{display:block;font-size:1.5rem}.card span{color:#586574}.note{background:#fff7df;border:1px solid #ead9a4;border-radius:8px;padding:.85rem 1rem;margin:1rem 0}.table-wrap{overflow:auto;background:white;border:1px solid #dce2e8;border-radius:10px}table{border-collapse:collapse;width:100%;min-width:700px}th,td{text-align:left;padding:.7rem .85rem;border-bottom:1px solid #e5e9ed}th{background:#eef2f5;position:sticky;top:0}td:not(:first-child){font-variant-numeric:tabular-nums}code{font-size:.9rem}tbody tr:hover{background:#f8fafb}</style></head><body><main>
+<h1>Relatório de cobertura de testes</h1><p class="muted">Fonte: coverage.xml · Arquivos: 64</p>
+<section class="summary"><div class="card"><strong>3074</strong><span>Statements</span></div><div class="card"><strong>928</strong><span>Missing</span></div><div class="card"><strong>69.8%</strong><span>Coverage geral</span></div></section>
+<p class="note"><strong>Excluded:</strong> N/D. O coverage.xml não exporta a quantidade de linhas excluídas.</p>
+<div class="table-wrap"><table><thead><tr><th>File</th><th>Statements</th><th>Missing</th><th>Excluded</th><th>Coverage</th></tr></thead><tbody><tr><td><code>app/__init__.py</code></td><td>2</td><td>0</td><td>N/D</td><td>100.0%</td></tr>
+<tr><td><code>app/application/__init__.py</code></td><td>4</td><td>0</td><td>N/D</td><td>100.0%</td></tr>
+<tr><td><code>app/application/coordinator.py</code></td><td>62</td><td>31</td><td>N/D</td><td>50.0%</td></tr>
+<tr><td><code>app/application/exceptions.py</code></td><td>36</td><td>5</td><td>N/D</td><td>86.1%</td></tr>
+<tr><td><code>app/application/validators.py</code></td><td>108</td><td>0</td><td>N/D</td><td>100.0%</td></tr>
+<tr><td><code>app/application/dto/requests.py</code></td><td>41</td><td>1</td><td>N/D</td><td>97.6%</td></tr>
+<tr><td><code>app/application/dto/responses.py</code></td><td>35</td><td>1</td><td>N/D</td><td>97.1%</td></tr>
+<tr><td><code>app/application/services/__init__.py</code></td><td>2</td><td>0</td><td>N/D</td><td>100.0%</td></tr>
+<tr><td><code>app/application/services/funcionario_service.py</code></td><td>50</td><td>19</td><td>N/D</td><td>62.0%</td></tr>
+<tr><td><code>app/application/use_cases/__init__.py</code></td><td>7</td><td>0</td><td>N/D</td><td>100.0%</td></tr>
+<tr><td><code>app/application/use_cases/atualizar_funcionario.py</code></td><td>32</td><td>1</td><td>N/D</td><td>96.9%</td></tr>
+<tr><td><code>app/application/use_cases/base.py</code></td><td>28</td><td>13</td><td>N/D</td><td>53.6%</td></tr>
+<tr><td><code>app/application/use_cases/buscar_funcionario.py</code></td><td>23</td><td>0</td><td>N/D</td><td>100.0%</td></tr>
+<tr><td><code>app/application/use_cases/criar_funcionario.py</code></td><td>23</td><td>2</td><td>N/D</td><td>91.3%</td></tr>
+<tr><td><code>app/application/use_cases/excluir_funcionario.py</code></td><td>25</td><td>2</td><td>N/D</td><td>92.0%</td></tr>
+<tr><td><code>app/application/use_cases/listar_funcionarios.py</code></td><td>41</td><td>0</td><td>N/D</td><td>100.0%</td></tr>
+<tr><td><code>app/domain/__init__.py</code></td><td>4</td><td>0</td><td>N/D</td><td>100.0%</td></tr>
+<tr><td><code>app/domain/validation.py</code></td><td>42</td><td>5</td><td>N/D</td><td>88.1%</td></tr>
+<tr><td><code>app/domain/entities/__init__.py</code></td><td>3</td><td>0</td><td>N/D</td><td>100.0%</td></tr>
+<tr><td><code>app/domain/entities/funcionario.py</code></td><td>103</td><td>10</td><td>N/D</td><td>90.3%</td></tr>
+<tr><td><code>app/domain/entities/value_objects.py</code></td><td>140</td><td>8</td><td>N/D</td><td>94.3%</td></tr>
+<tr><td><code>app/domain/exceptions/__init__.py</code></td><td>2</td><td>0</td><td>N/D</td><td>100.0%</td></tr>
+<tr><td><code>app/domain/exceptions/funcionario_exceptions.py</code></td><td>51</td><td>12</td><td>N/D</td><td>76.5%</td></tr>
+<tr><td><code>app/domain/repositories/__init__.py</code></td><td>2</td><td>0</td><td>N/D</td><td>100.0%</td></tr>
+<tr><td><code>app/domain/repositories/funcionario_repository.py</code></td><td>34</td><td>10</td><td>N/D</td><td>70.6%</td></tr>
+<tr><td><code>app/infrastructure/__init__.py</code></td><td>5</td><td>0</td><td>N/D</td><td>100.0%</td></tr>
+<tr><td><code>app/infrastructure/dependencies.py</code></td><td>40</td><td>22</td><td>N/D</td><td>45.0%</td></tr>
+<tr><td><code>app/infrastructure/config/__init__.py</code></td><td>2</td><td>0</td><td>N/D</td><td>100.0%</td></tr>
+<tr><td><code>app/infrastructure/config/database.py</code></td><td>13</td><td>8</td><td>N/D</td><td>38.5%</td></tr>
+<tr><td><code>app/infrastructure/config/settings.py</code></td><td>82</td><td>17</td><td>N/D</td><td>79.3%</td></tr>
+<tr><td><code>app/infrastructure/database/__init__.py</code></td><td>4</td><td>0</td><td>N/D</td><td>100.0%</td></tr>
+<tr><td><code>app/infrastructure/database/connection.py</code></td><td>42</td><td>29</td><td>N/D</td><td>31.0%</td></tr>
+<tr><td><code>app/infrastructure/database/database_manager.py</code></td><td>56</td><td>37</td><td>N/D</td><td>33.9%</td></tr>
+<tr><td><code>app/infrastructure/database/models.py</code></td><td>133</td><td>8</td><td>N/D</td><td>94.0%</td></tr>
+<tr><td><code>app/infrastructure/repositories/__init__.py</code></td><td>2</td><td>0</td><td>N/D</td><td>100.0%</td></tr>
+<tr><td><code>app/infrastructure/repositories/funcionario_repository_impl.py</code></td><td>119</td><td>32</td><td>N/D</td><td>73.1%</td></tr>
+<tr><td><code>app/presentation/__init__.py</code></td><td>0</td><td>0</td><td>N/D</td><td>N/A</td></tr>
+<tr><td><code>app/presentation/api/__init__.py</code></td><td>0</td><td>0</td><td>N/D</td><td>N/A</td></tr>
+<tr><td><code>app/presentation/api/controllers/__init__.py</code></td><td>2</td><td>0</td><td>N/D</td><td>100.0%</td></tr>
+<tr><td><code>app/presentation/api/controllers/funcionario_controller.py</code></td><td>75</td><td>3</td><td>N/D</td><td>96.0%</td></tr>
+<tr><td><code>app/presentation/api/dependencies/__init__.py</code></td><td>2</td><td>0</td><td>N/D</td><td>100.0%</td></tr>
+<tr><td><code>app/presentation/api/dependencies/dependencies.py</code></td><td>95</td><td>50</td><td>N/D</td><td>47.4%</td></tr>
+<tr><td><code>app/presentation/api/middleware/__init__.py</code></td><td>3</td><td>0</td><td>N/D</td><td>100.0%</td></tr>
+<tr><td><code>app/presentation/api/middleware/exception_handler.py</code></td><td>94</td><td>68</td><td>N/D</td><td>27.7%</td></tr>
+<tr><td><code>app/presentation/api/middleware/logging_middleware.py</code></td><td>164</td><td>73</td><td>N/D</td><td>55.5%</td></tr>
+<tr><td><code>app/presentation/api/v1/__init__.py</code></td><td>24</td><td>4</td><td>N/D</td><td>83.3%</td></tr>
+<tr><td><code>app/presentation/api/v1/funcionarios.py</code></td><td>59</td><td>2</td><td>N/D</td><td>96.6%</td></tr>
+<tr><td><code>app/presentation/api/v1/health.py</code></td><td>97</td><td>43</td><td>N/D</td><td>55.7%</td></tr>
+<tr><td><code>app/presentation/dependencies/__init__.py</code></td><td>0</td><td>0</td><td>N/D</td><td>N/A</td></tr>
+<tr><td><code>app/presentation/schemas/__init__.py</code></td><td>38</td><td>16</td><td>N/D</td><td>57.9%</td></tr>
+<tr><td><code>app/presentation/schemas/base.py</code></td><td>61</td><td>23</td><td>N/D</td><td>62.3%</td></tr>
+<tr><td><code>app/presentation/schemas/config.py</code></td><td>122</td><td>22</td><td>N/D</td><td>82.0%</td></tr>
+<tr><td><code>app/presentation/schemas/examples.py</code></td><td>204</td><td>158</td><td>N/D</td><td>22.5%</td></tr>
+<tr><td><code>app/presentation/schemas/funcionario_schemas.py</code></td><td>148</td><td>3</td><td>N/D</td><td>98.0%</td></tr>
+<tr><td><code>app/presentation/schemas/health_schemas.py</code></td><td>67</td><td>1</td><td>N/D</td><td>98.5%</td></tr>
+<tr><td><code>app/presentation/schemas/middleware.py</code></td><td>138</td><td>91</td><td>N/D</td><td>34.1%</td></tr>
+<tr><td><code>app/presentation/schemas/response_schemas.py</code></td><td>71</td><td>2</td><td>N/D</td><td>97.2%</td></tr>
+<tr><td><code>app/presentation/schemas/validators.py</code></td><td>92</td><td>32</td><td>N/D</td><td>65.2%</td></tr>
+<tr><td><code>app/shared/__init__.py</code></td><td>0</td><td>0</td><td>N/D</td><td>N/A</td></tr>
+<tr><td><code>app/shared/logging/__init__.py</code></td><td>2</td><td>0</td><td>N/D</td><td>100.0%</td></tr>
+<tr><td><code>app/shared/logging/logger.py</code></td><td>98</td><td>44</td><td>N/D</td><td>55.1%</td></tr>
+<tr><td><code>app/shared/middleware/__init__.py</code></td><td>2</td><td>2</td><td>N/D</td><td>0.0%</td></tr>
+<tr><td><code>app/shared/middleware/correlation.py</code></td><td>18</td><td>18</td><td>N/D</td><td>0.0%</td></tr>
+<tr><td><code>app/shared/utils/__init__.py</code></td><td>0</td><td>0</td><td>N/D</td><td>N/A</td></tr></tbody></table></div>
+</main></body></html>

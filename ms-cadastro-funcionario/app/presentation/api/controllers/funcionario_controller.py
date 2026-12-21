@@ -1,7 +1,7 @@
 """Controller que conecta os endpoints HTTP aos serviços da aplicação."""
 
 import logging
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any, Dict
 
 from app.application.coordinator import ApplicationCoordinator
@@ -89,7 +89,7 @@ class FuncionarioController:
                 success=True,
                 message="Funcionário criado com sucesso",
                 data=funcionario_schema,
-                timestamp=datetime.utcnow()
+                timestamp=datetime.now(timezone.utc)
             )
             
         except ApplicationException as e:
@@ -125,7 +125,7 @@ class FuncionarioController:
                 success=True,
                 message="Funcionário encontrado",
                 data=funcionario_schema,
-                timestamp=datetime.utcnow()
+                timestamp=datetime.now(timezone.utc)
             )
             
         except ApplicationException as e:
@@ -187,7 +187,7 @@ class FuncionarioController:
                 success=True,
                 message=f"{lista_response.total} funcionários encontrados",
                 data=lista_schema,
-                timestamp=datetime.utcnow()
+                timestamp=datetime.now(timezone.utc)
             )
             
         except ApplicationException as e:
@@ -250,7 +250,7 @@ class FuncionarioController:
                 success=True,
                 message="Funcionário atualizado com sucesso",
                 data=funcionario_schema,
-                timestamp=datetime.utcnow()
+                timestamp=datetime.now(timezone.utc)
             )
             
         except ApplicationException as e:
@@ -287,9 +287,9 @@ class FuncionarioController:
                 message="Funcionário excluído com sucesso",
                 data={
                     "funcionario_id": funcionario_id,
-                    "excluido_em": datetime.utcnow().isoformat()
+                    "excluido_em": datetime.now(timezone.utc).isoformat()
                 },
-                timestamp=datetime.utcnow()
+                timestamp=datetime.now(timezone.utc)
             )
             
         except ApplicationException as e:
@@ -347,7 +347,5 @@ class FuncionarioControllerFactory:
             Instância configurada do controller
         """
         controller = FuncionarioController(coordinator)
-        
-        # TODO: Adicionar configurações específicas se necessário
         
         return controller

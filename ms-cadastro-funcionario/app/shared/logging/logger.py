@@ -9,7 +9,7 @@ ambientes.
 import json
 import logging
 import sys
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any, Dict, Optional
 
 from app.infrastructure.config.settings import get_settings
@@ -34,7 +34,7 @@ class JSONFormatter(logging.Formatter):
             str: Log formatado como JSON
         """
         log_entry = {
-            "timestamp": datetime.utcnow().isoformat() + "Z",
+            "timestamp": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
             "level": record.levelname,
             "logger": record.name,
             "message": record.getMessage(),
@@ -100,7 +100,7 @@ class StructuredFormatter(logging.Formatter):
         Returns:
             str: Log formatado estruturado
         """
-        timestamp = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")
+        timestamp = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
         
         base_format = (
             f"[{timestamp}] "

@@ -309,7 +309,7 @@ async def excluir_funcionario(funcionario_id: ValidObjectId,
 
 ```python
 class FuncionarioRepositoryImpl(AbstractFuncionarioRepository):
-    def __init__(self, collection: AsyncIOMotorCollection)
+    def __init__(self, database)
     # Raises: Nenhuma específica
     # Side effects: Referência para coleção MongoDB
 
@@ -713,7 +713,7 @@ def funcionario_document():
 
 @pytest.fixture
 async def repository(mock_database):
-    return FuncionarioRepositoryImpl(mock_database["funcionarios"])
+    return FuncionarioRepositoryImpl(mock_database)
 ```
 
 **Cobertura alvo:** 85%

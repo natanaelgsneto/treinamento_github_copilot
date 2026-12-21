@@ -5,7 +5,7 @@ Implementa a entidade principal do domínio com todas as regras de negócio,
 validações e comportamentos específicos de um funcionário.
 """
 
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 from typing import Dict, Optional, Any
 from dataclasses import dataclass, field
 from decimal import Decimal
@@ -53,8 +53,8 @@ class Funcionario:
     salario: Optional[Decimal] = None
     ativo: bool = False
     id: Optional[str] = None
-    created_at: datetime = field(default_factory=datetime.utcnow)
-    updated_at: datetime = field(default_factory=datetime.utcnow)
+    created_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+    updated_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
     
     def __post_init__(self):
         """Executado após inicialização para validações adicionais."""
@@ -65,7 +65,7 @@ class Funcionario:
         
         # Garantir que updated_at seja sempre atual na criação
         if not self.id:  # Novo funcionário
-            self.updated_at = datetime.utcnow()
+            self.updated_at = datetime.now(timezone.utc)
     
     @classmethod
     def criar(
@@ -178,17 +178,17 @@ class Funcionario:
             self.salario = validar_salario(salario)
         
         # Atualizar timestamp
-        self.updated_at = datetime.utcnow()
+        self.updated_at = datetime.now(timezone.utc)
     
     def marcar_ativo(self) -> None:
         """Marca o funcionário como ativo em projetos."""
         self.ativo = True
-        self.updated_at = datetime.utcnow()
+        self.updated_at = datetime.now(timezone.utc)
     
     def desmarcar_ativo(self) -> None:
         """Remove a marcação de ativo em projetos."""
         self.ativo = False
-        self.updated_at = datetime.utcnow()
+        self.updated_at = datetime.now(timezone.utc)
     
     def pode_ser_excluido(self) -> bool:
         """
@@ -254,18 +254,17 @@ class Funcionario:
         """
         # Aceitar documentos serializados e valores nativos do MongoDB.
         admissao = data['data_admissao']
-        data_admissao = (
-            admissao.date()
-            if isinstance(admissao, datetime)
-            else date.fromisoformat(admissao)
-            if isinstance(admissao, str)
-            else admissao
-        )
+        if isinstance(admissao, datetime):
+            data_admissao = admissao.date()
+        elif isinstance(admissao, str):
+            data_admissao = date.fromisoformat(admissao)
+        else:
+            data_admissao = admissao
         criado = data.get('created_at')
         created_at = (
             datetime.fromisoformat(criado)
             if isinstance(criado, str)
-            else criado or datetime.utcnow()
+            else criado or datetime.now(timezone.utc)
         )
         atualizado = data.get('updated_at')
         updated_at = (

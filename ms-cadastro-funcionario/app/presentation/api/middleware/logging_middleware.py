@@ -9,7 +9,7 @@ import logging
 import time
 import uuid
 from typing import Callable, Dict, Any, Optional
-from datetime import datetime
+from datetime import datetime, timezone
 
 from fastapi import Request, Response
 from starlette.middleware.base import BaseHTTPMiddleware
@@ -133,7 +133,7 @@ class LoggingMiddleware(BaseHTTPMiddleware):
             "path": request.url.path,
             "client_ip": self._get_client_ip(request),
             "user_agent": request.headers.get("user-agent", ""),
-            "timestamp": datetime.utcnow().isoformat(),
+            "timestamp": datetime.now(timezone.utc).isoformat(),
             "event": "request_received"
         }
         
@@ -184,7 +184,7 @@ class LoggingMiddleware(BaseHTTPMiddleware):
             "status_code": response.status_code,
             "processing_time_seconds": round(processing_time, 4),
             "response_size": self._get_response_size(response),
-            "timestamp": datetime.utcnow().isoformat(),
+            "timestamp": datetime.now(timezone.utc).isoformat(),
             "event": "response_sent"
         }
         
@@ -225,7 +225,7 @@ class LoggingMiddleware(BaseHTTPMiddleware):
             "exception_type": type(exception).__name__,
             "exception_message": str(exception),
             "processing_time_seconds": round(processing_time, 4),
-            "timestamp": datetime.utcnow().isoformat(),
+            "timestamp": datetime.now(timezone.utc).isoformat(),
             "event": "request_error"
         }
         
@@ -342,7 +342,7 @@ class PerformanceLoggingMiddleware(BaseHTTPMiddleware):
                 "status_code": response.status_code,
                 "processing_time_seconds": round(processing_time, 6),
                 "is_slow": processing_time > self.slow_request_threshold,
-                "timestamp": datetime.utcnow().isoformat(),
+                "timestamp": datetime.now(timezone.utc).isoformat(),
                 "event": "performance_metric"
             }
             
@@ -378,7 +378,7 @@ class MetricsMiddleware(BaseHTTPMiddleware):
             "total_processing_time": 0.0,
             "requests_by_method": {},
             "requests_by_status": {},
-            "start_time": datetime.utcnow()
+            "start_time": datetime.now(timezone.utc)
         }
         self.metrics_logger = logging.getLogger("app.metrics")
     
@@ -403,6 +403,7 @@ class MetricsMiddleware(BaseHTTPMiddleware):
         
         # Atualizar métricas
         self._update_metrics(request, response, processing_time)
+        request.app.state.request_metrics = self.metrics
         
         return response
     
@@ -445,7 +446,7 @@ class MetricsMiddleware(BaseHTTPMiddleware):
         """
         Loga resumo das métricas coletadas.
         """
-        uptime = datetime.utcnow() - self.metrics["start_time"]
+        uptime = datetime.now(timezone.utc) - self.metrics["start_time"]
         avg_processing_time = (
             self.metrics["total_processing_time"] / self.metrics["total_requests"]
             if self.metrics["total_requests"] > 0 else 0
@@ -464,7 +465,7 @@ class MetricsMiddleware(BaseHTTPMiddleware):
             "uptime_seconds": uptime.total_seconds(),
             "requests_by_method": self.metrics["requests_by_method"],
             "requests_by_status": self.metrics["requests_by_status"],
-            "timestamp": datetime.utcnow().isoformat(),
+            "timestamp": datetime.now(timezone.utc).isoformat(),
             "event": "metrics_summary"
         }
         
@@ -477,7 +478,7 @@ class MetricsMiddleware(BaseHTTPMiddleware):
         Returns:
             Dict com métricas atuais
         """
-        uptime = datetime.utcnow() - self.metrics["start_time"]
+        uptime = datetime.now(timezone.utc) - self.metrics["start_time"]
         avg_processing_time = (
             self.metrics["total_processing_time"] / self.metrics["total_requests"]
             if self.metrics["total_requests"] > 0 else 0
@@ -487,7 +488,7 @@ class MetricsMiddleware(BaseHTTPMiddleware):
             **self.metrics,
             "uptime_seconds": uptime.total_seconds(),
             "average_processing_time": avg_processing_time,
-            "current_time": datetime.utcnow().isoformat()
+            "current_time": datetime.now(timezone.utc).isoformat()
         }
 
 
@@ -503,10 +504,6 @@ def setup_logging_middleware():
         Dict com configurações de logging
     """
     # Configurar formatters
-    detailed_formatter = logging.Formatter(
-        '%(asctime)s - %(name)s - %(levelname)s - %(message)s - %(pathname)s:%(lineno)d'
-    )
-    
     simple_formatter = logging.Formatter(
         '%(asctime)s - %(levelname)s - %(message)s'
     )
@@ -514,8 +511,7 @@ def setup_logging_middleware():
     # Configurar handlers
     console_handler = logging.StreamHandler()
     console_handler.setFormatter(simple_formatter)
-    
-    # TODO: Adicionar file handler em produção
+    # Container runtimes collect the console handlers used in production.
     
     # Configurar loggers
     loggers_config = [
@@ -534,7 +530,7 @@ def setup_logging_middleware():
     return {
         "configured_loggers": [name for name, _ in loggers_config],
         "handlers": ["console"],
-        "formatters": ["detailed", "simple"]
+        "formatters": ["simple"]
     }
 
 

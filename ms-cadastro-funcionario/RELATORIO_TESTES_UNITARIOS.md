@@ -1,49 +1,62 @@
-# Relatório de Execução dos Testes Unitários
+# Relatório de execução dos testes unitários
 
-## Identificação da execução
+## Identificação
 
-- **Data:** 13/12/2026
+- **Data:** 21/12/2026
 - **Projeto:** `ms-cadastro-funcionario`
-- **Comando:** `python -m pytest tests/unit/`
-- **Ambiente:** Windows, Python 3.14.7
-- **Escopo:** diretório `tests/unit/`
+- **Escopo:** `tests/unit/`
+- **Comando:** `python -m pytest tests/unit/ --maxfail=0 --cov-report=xml:coverage.xml --cov-report=html:htmlcov --junitxml=test-reports/pytest.xml --html=test-reports/pytest-report.html --self-contained-html`
+- **Ambiente:** container temporário Python 3.11.18; dependências instaladas a partir de `requirements/dev.txt`.
+- **Isolamento:** não foram iniciados Uvicorn, MongoDB ou serviços externos. Repositórios e dependências de I/O foram mockados nos testes unitários.
 
 ## Resultado
 
-- **187 testes aprovados**
+- **299 testes aprovados**
 - **0 falhas**
 - **0 erros de coleta**
-- **270 avisos** — os detalhes foram suprimidos pela configuração `--disable-warnings` do pytest.
-- **Cobertura total:** 49% (3.128 statements; 1.603 não cobertos)
+- **119 avisos**
+- **Cobertura total:** 70% (3.074 statements; 928 não cobertos)
 
-## Destaques da cobertura
+## Cobertura em áreas trabalhadas
 
-### Áreas com cobertura mais alta
+- `app/application/validators.py`: **100%**
+- `app/application/use_cases/buscar_funcionario.py`: **100%**
+- `app/application/use_cases/listar_funcionarios.py`: **100%**
+- `app/application/use_cases/atualizar_funcionario.py`: **97%**
+- `app/application/use_cases/excluir_funcionario.py`: **92%**
+- `app/presentation/api/v1/funcionarios.py`: **97%**
+- `app/presentation/api/controllers/funcionario_controller.py`: **96%**
+- `app/infrastructure/database/models.py`: **94%**
+- `app/presentation/schemas/funcionario_schemas.py`: **97%**
+- `app/presentation/schemas/health_schemas.py`: **99%**
 
-- `app/presentation/schemas/funcionario_schemas.py`: 98%
-- `app/presentation/schemas/health_schemas.py`: 98%
-- `app/domain/entities/value_objects.py`: 94%
-- `app/application/use_cases/criar_funcionario.py`: 93%
-- `app/domain/entities/funcionario.py`: 85%
-- `app/infrastructure/config/settings.py`: 83%
-- `app/infrastructure/database/models.py`: 81%
+## Lacunas principais
 
-### Principais lacunas observadas
+- `app/presentation/api/middleware/exception_handler.py`: 28%
+- `app/infrastructure/database/connection.py`: 31%
+- `app/infrastructure/database/database_manager.py`: 34%
+- `app/presentation/api/v1/funcionarios.py`: 36%
+- `app/presentation/api/dependencies/dependencies.py`: 43%
+- `app/presentation/api/middleware/logging_middleware.py`: 55%
 
-- Os routers `app/presentation/api/v1/funcionarios.py` e `health.py` estão em 0%.
-- As dependências da API e os middlewares de exceção e logging estão em 0%.
-- `app/application/validators.py` e `app/config.py` estão em 0%.
-- Conexão e inicialização de banco têm cobertura baixa: `connection.py` em 31% e `database_manager.py` em 34%.
-- Entre os casos de uso, listagem está em 39%, busca em 48%, exclusão em 68% e atualização em 78%.
+## Relatórios gerados
 
-## Observações sobre o ambiente
+- `test-reports/pytest-report.html`: resultado detalhado por teste.
+- `test-reports/pytest.xml`: relatório JUnit.
+- `htmlcov/index.html`: relatório navegável de cobertura.
+- `coverage.xml`: cobertura para integração com SonarQube.
 
-A primeira tentativa não iniciou os testes porque faltavam dependências previstas nos manifestos do microserviço. Instalei `requirements/dev.txt` no interpretador Python global e então a execução foi concluída.
+## Alterações desta rodada
 
-Durante a instalação, o pip reportou um conflito no ambiente global: `mcp-server-fetch` requer `httpx<0.28`, enquanto o microserviço declara `httpx==0.28.1`. Isso não impediu a execução da suíte. Para execuções futuras, recomenda-se usar um ambiente virtual próprio do microserviço.
+- Adicionados testes isolados para validadores de CPF, email, telefone, datas, salário e nome.
+- Adicionados testes para busca e listagem, incluindo filtros, paginação e parâmetros inválidos.
+- Adicionados testes para cenários de erro em atualização e exclusão.
+- Adicionados testes HTTP das rotas de funcionários com `TestClient`, overrides do controller, respostas e mapeamento de exceções.
+- Adicionados testes isolados do controller para conversões de DTO/schema, filtros, limpeza de campos opcionais, confirmação de exclusão e propagação de exceções.
+- Os novos testes encontraram um problema no `TelefoneValidator`: a regex não aceitava hífen nos formatos previstos e o método não retornava sempre um `bool`. A validação foi ajustada e a suíte passou.
 
-Não iniciei Docker, Uvicorn nem uma conexão real com MongoDB.
+## Observações
 
-## Conclusão
-
-A suíte unitária executada passou integralmente. A cobertura total de 49% indica que há espaço para ampliar testes, especialmente nos routers, dependências e inicialização de infraestrutura. Esses percentuais são um diagnóstico da execução, não uma meta de cobertura definida.
+- `pytest-html` foi instalado apenas no container temporário para gerar o relatório HTML; não foi adicionado às dependências do projeto.
+- A cobertura total é uma métrica diferente da cobertura de código novo do Quality Gate do SonarQube.
+- A análise do SonarQube não foi executada nesta rodada.

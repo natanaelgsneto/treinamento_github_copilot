@@ -313,3 +313,45 @@ class TestFuncionarioModel:
         assert funcionario.departamento is None
         assert funcionario.salario is None
         assert funcionario.ativo is False  # Default value
+
+    def test_convert_date_field_handles_date_and_passthrough_values(self):
+        value = date(2024, 1, 15)
+        converted = FuncionarioModel._convert_date_field(value)
+
+        assert converted == datetime(2024, 1, 15)
+        marker = object()
+        assert FuncionarioModel._convert_date_field(marker) is marker
+
+    def test_to_entity_rejects_document_without_employee_name(self, funcionario_document):
+        document = funcionario_document.copy()
+        document.pop("nome_completo")
+
+        with pytest.raises(ValueError, match="Campo nome_completo ou nome"):
+            FuncionarioModel.to_entity(document)
+
+    @pytest.mark.parametrize("field_name,value", [
+        ("nome_completo", 42),
+        ("email", 42),
+        ("cargo", 42),
+        ("ativo", "false"),
+        ("data_admissao", "not-a-date"),
+        ("created_at", "not-a-timestamp"),
+        ("updated_at", "not-a-timestamp"),
+        ("telefone", 11999999999),
+        ("departamento", 42),
+    ])
+    def test_validate_document_rejects_invalid_field_values(
+        self, funcionario_document, field_name, value
+    ):
+        document = funcionario_document.copy()
+        document[field_name] = value
+
+        assert FuncionarioModel.validate_document(document) is False
+
+    def test_validate_document_accepts_iso_date_fields(self, funcionario_document):
+        document = funcionario_document.copy()
+        document["data_admissao"] = "2023-01-15T00:00:00Z"
+        document["created_at"] = "2024-01-15T10:00:00Z"
+        document["updated_at"] = "2024-01-15T10:30:00Z"
+
+        assert FuncionarioModel.validate_document(document) is True
