@@ -23,6 +23,8 @@ services:
 
   mongodb:
     image: mongo:7.0
+    ports:
+      - "27017:27017"
     environment:
       MONGO_INITDB_DATABASE: ${DATABASE_NAME:-funcionarios_db}
     command: ["mongod", "--noauth", "--bind_ip_all"]
@@ -34,6 +36,20 @@ services:
       timeout: 5s
       retries: 10
       start_period: 20s
+    networks:
+      - funcionarios
+    restart: unless-stopped
+
+  mongo-express:
+    image: mongo-express:1.0.2-20-alpine3.19
+    ports:
+      - "8081:8081"
+    environment:
+      ME_CONFIG_MONGODB_URL: mongodb://mongodb:27017/
+      ME_CONFIG_BASICAUTH: "false"
+    depends_on:
+      mongodb:
+        condition: service_healthy
     networks:
       - funcionarios
     restart: unless-stopped

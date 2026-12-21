@@ -105,6 +105,8 @@ celerybeat.pid
 # Environments
 .env
 !.env.example
+.env.*
+!.env.example
 .venv
 env/
 venv/
@@ -148,6 +150,10 @@ cython_debug/
 # MongoDB
 data/
 *.db
+mongo-data/
+mongodb_data/
+*.bson
+*.bson.gz
 
 # Logs
 *.log

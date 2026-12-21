@@ -10,7 +10,6 @@ from fastapi import Depends, Path, HTTPException, Request, status
 import re
 
 from app.application.coordinator import ApplicationCoordinator, ApplicationCoordinatorFactory
-from app.infrastructure.database.connection import MongoDBConnection
 from app.infrastructure.repositories.funcionario_repository_impl import FuncionarioRepositoryImpl
 from app.domain.repositories.funcionario_repository import AbstractFuncionarioRepository
 from app.presentation.api.controllers.funcionario_controller import FuncionarioController

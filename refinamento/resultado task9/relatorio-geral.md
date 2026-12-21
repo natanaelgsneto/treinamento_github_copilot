@@ -1,126 +1,65 @@
 # Task 9 - Preparação para Testabilidade
 
-**Data:** 2026-12-14
-**Status:** revisada e documentada
-**Especificacao:** [task_9.md](../tasks/task_9.md)
+**Data da revisão:** 2026-12-20
+**Status:** concluída
+**Especificação:** [task_9.md](../tasks/task_9.md)
 
-## Pontos de injeção confirmados
+## Revisão da arquitetura
 
-### Casos de uso
+### Injeção de repositório
 
-Os casos de uso recebem `AbstractFuncionarioRepository` por construtor.
+Os casos de uso e o serviço de aplicação recebem `AbstractFuncionarioRepository` pelo construtor. A implementação concreta pode ser substituída sem alterar as regras de aplicação. O contrato está em `ms-cadastro-funcionario/app/domain/repositories/funcionario_repository.py`.
 
-Exemplos:
+### Dependências dos endpoints
 
-- [criar_funcionario.py](../../ms-cadastro-funcionario/app/application/use_cases/criar_funcionario.py);
-- [buscar_funcionario.py](../../ms-cadastro-funcionario/app/application/use_cases/buscar_funcionario.py);
-- [listar_funcionarios.py](../../ms-cadastro-funcionario/app/application/use_cases/listar_funcionarios.py);
-- [atualizar_funcionario.py](../../ms-cadastro-funcionario/app/application/use_cases/atualizar_funcionario.py);
-- [excluir_funcionario.py](../../ms-cadastro-funcionario/app/application/use_cases/excluir_funcionario.py).
-
-O contrato substituível está em [funcionario_repository.py](../../ms-cadastro-funcionario/app/domain/repositories/funcionario_repository.py).
-
-O `FuncionarioApplicationService` e o `ApplicationCoordinator` também recebem o repositório por construtor em [funcionario_service.py](../../ms-cadastro-funcionario/app/application/services/funcionario_service.py) e [coordinator.py](../../ms-cadastro-funcionario/app/application/coordinator.py).
-
-### Endpoints FastAPI
-
-Os routers recebem o controller por dependência FastAPI. A cadeia está documentada em [dependencies.py](../../ms-cadastro-funcionario/app/presentation/api/dependencies/dependencies.py):
+Os endpoints recebem controllers através das dependências FastAPI. A composição segue esta cadeia:
 
 ```text
-router
-  -> FuncionarioController
-  -> ApplicationCoordinator
-  -> FuncionarioApplicationService
-  -> casos de uso
-  -> AbstractFuncionarioRepository
+router -> controller -> coordinator -> application service -> use case -> repository contract
 ```
 
-### Factory da aplicação
+O provider `get_funcionario_repository` usa `app.state.repository_factory` quando fornecida; caso contrário, cria o repositório MongoDB na camada de apresentação/infraestrutura.
 
-[app/main.py](../../ms-cadastro-funcionario/app/main.py) permite fornecer settings, uma factory de infraestrutura MongoDB e uma factory de repositório:
+### Factory da aplicação e recursos externos
 
-```python
-create_app(
-    settings=settings_alternativas,
-    mongo_factory=factory_mongo_alternativa,
-    repository_factory=factory_repositorio_alternativa,
-)
+`create_app` em `ms-cadastro-funcionario/app/main.py` aceita settings alternativos, `mongo_factory` e `repository_factory`. A infraestrutura padrão e a conexão MongoDB são configuradas fora das camadas de domínio e aplicação.
+
+### Isolamento de domínio e aplicação
+
+A busca no domínio e na aplicação não encontrou imports de FastAPI, Motor, MongoDB, BSON ou infraestrutura. Os casos de uso dependem do contrato do repositório; detalhes de persistência permanecem na implementação concreta.
+
+## Ajuste realizado nesta execução
+
+Foi removido o import não utilizado de `MongoDBConnection` em `app/presentation/api/dependencies/dependencies.py`. O provider já acessa a infraestrutura pelo estado da aplicação, então esse import não era necessário.
+
+## Critérios e limites
+
+- Os casos de uso aceitam repositório alternativo pelo contrato abstrato.
+- A factory aceita settings e factories alternativas para infraestrutura e repositório.
+- As dependências FastAPI compõem controllers e casos de uso sem exigir alterações neles.
+- Nenhum teste, fixture, mock, dado de teste ou script de validação foi criado.
+
+## Execução solicitada dos testes existentes
+
+Foi tentado executar a suíte existente com:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest tests -q
 ```
 
-A substituição de repositório ocorre sem modificar casos de uso ou endpoints.
+A execução foi bloqueada antes de iniciar o pytest. O launcher da virtualenv aponta para `C:\Users\Natan\AppData\Local\Python\pythoncore-3.14-64\python.exe`, e o ambiente retornou `Access is denied`. Não há `python`, `python3` ou `py` acessível no PATH deste ambiente. Portanto, nenhum teste chegou a ser coletado ou executado.
 
-### Recursos externos
+## Consulta MongoDB solicitada
 
-MongoDB, Motor e `AsyncIOMotorDatabase` ficam na infraestrutura em [app/infrastructure/](../../ms-cadastro-funcionario/app/infrastructure/).
+Na captura do MongoDB Compass enviada pelo usuário, a coleção `loja.clientes` mostra o documento abaixo. Os quatro campos solicitados coincidem:
 
-O domínio e a aplicação referenciam apenas a interface abstrata de repositório. Não há dependência direta de FastAPI, Motor ou MongoDB nas classes de domínio e nos casos de uso.
-
-## Ajustes realizados
-
-- Dependências de aplicação passaram a declarar `AbstractFuncionarioRepository` em vez da implementação MongoDB concreta.
-- A factory da aplicação passou a aceitar `repository_factory`.
-- Foram removidos logs de request e response do caso de uso base para evitar exposição acidental de dados.
-- Foi removida a fábrica `create_for_testing`, que representava um acoplamento específico de testes.
-- Foi removido [app/config.py](../../ms-cadastro-funcionario/app/config.py), que duplicava settings fora da configuração central da infraestrutura.
-- Foi removida a fábrica `get_test_database_config`, que criava uma configuração específica para testes.
-- O logging passa a receber explicitamente as settings da aplicação criada pela factory.
-- A dependência MongoDB da API aceita recursos externos substituíveis pelo contrato mínimo `get_database`, sem acoplar-se à classe concreta.
-
-## Limites desta atividade
-
-Conforme a Task 9, nenhum teste automatizado, fixture, mock, dado de teste ou script de validação foi criado nesta atividade.
-
-Os diretórios e arquivos de testes existentes antes desta atividade não foram alterados como parte da implementação de novos testes.
-
-## Diagrama da arquitetura testável
-
-```mermaid
-flowchart LR
-    A[FastAPI / Endpoints] --> B[FuncionarioController]
-    B --> C[ApplicationCoordinator]
-    C --> D[FuncionarioApplicationService]
-    D --> E[Casos de Uso]
-    E --> F[AbstractFuncionarioRepository]
-    F -. implementação substituível .-> G[FuncionarioRepositoryImpl]
-    G --> H[MongoDB / Motor]
-
-    I[create_app] --> J[Settings alternativas]
-    I --> K[MongoInfrastructure alternativa]
-    I --> L[RepositoryFactory alternativa]
-    J --> C
-    K --> G
-    L --> F
+```javascript
+{
+  _id: NumberInt(1),
+  nome: "Ana Costa",
+  email: "ana.costa@email.com",
+  cidade: "São Paulo"
+}
 ```
 
-## Relatório de testes e validações
-
-**Data da execução:** 2026-12-15
-
-### Resultado da suíte existente
-
-```mermaid
-pie showData
-    title Resultado dos testes (193 executados)
-    "Aprovados" : 193
-    "Falhos" : 0
-```
-
-Foram reportados 277 warnings pelo pytest. A suíte terminou com código de saída bem-sucedido.
-
-### Cobertura de código
-
-```mermaid
-pie showData
-    title Cobertura total da aplicação
-    "Coberto" : 60
-    "Não coberto" : 40
-```
-
-A cobertura foi de 60%, conforme o relatório do `pytest-cov`.
-
-### Outras validações
-
-- Sintaxe Python: válida em 13 módulos da aplicação.
-- Docker Compose: configuração válida; os serviços já estavam ativos e saudáveis.
-- Health checks e documentação: os endpoints `/health`, `/api/v1/health/`, `/api/v1/health/readiness` e `/docs` responderam HTTP 200.
-- `git diff --check`: passou; foi exibido apenas um aviso de finais de linha no `scripts/start_dev.ps1`.
+Esta confirmação foi feita visualmente pela captura. A instância Mongo Express acessível durante esta execução lista `funcionarios_db`, mas não `loja`, portanto não foi possível repetir a consulta diretamente contra `loja.clientes` neste ambiente.
