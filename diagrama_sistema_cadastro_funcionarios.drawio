@@ -1,0 +1,67 @@
+<mxfile host="app.diagrams.net" modified="2026-12-22T00:00:00.000Z" agent="Codex" version="24.7.17" type="device">
+  <diagram id="sistema-funcionarios" name="Sistema completo">
+    <mxGraphModel dx="1600" dy="1100" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" value="Sistema de Cadastro de Funcionários — diagrama de componentes UML" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=22;fontStyle=1;fontColor=#1F2937;" vertex="1" parent="1">
+          <mxGeometry x="160" y="25" width="1280" height="45" as="geometry" />
+        </mxCell>
+        <mxCell id="client" value="&amp;lt;&amp;lt;ator / sistema externo&amp;gt;&amp;gt;&lt;br&gt;&lt;b&gt;Cliente HTTP&lt;/b&gt;&lt;br&gt;Aplicação consumidora, Swagger ou ReDoc" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EAF2F8;strokeColor=#6C8EBF;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="35" y="210" width="195" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="api_boundary" value="Microserviço ms-cadastro-funcionario — FastAPI / Python" style="swimlane;html=1;startSize=34;rounded=1;horizontal=1;fillColor=#DAE8FC;swimlaneFillColor=#FFFFFF;strokeColor=#6C8EBF;fontStyle=1;fontSize=16;" vertex="1" parent="1">
+          <mxGeometry x="275" y="115" width="980" height="330" as="geometry" />
+        </mxCell>
+        <mxCell id="presentation" value="&amp;lt;&amp;lt;component&amp;gt;&amp;gt;&lt;br&gt;&lt;b&gt;Apresentação&lt;/b&gt;&lt;br&gt;FastAPI, rotas, schemas, controllers, dependências HTTP" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontSize=14;" vertex="1" parent="api_boundary">
+          <mxGeometry x="25" y="75" width="205" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="application" value="&amp;lt;&amp;lt;component&amp;gt;&amp;gt;&lt;br&gt;&lt;b&gt;Aplicação&lt;/b&gt;&lt;br&gt;Controllers, coordinator, serviços, DTOs e casos de uso CRUD" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#D5E8D4;strokeColor=#82B366;fontSize=14;" vertex="1" parent="api_boundary">
+          <mxGeometry x="270" y="75" width="205" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="domain" value="&amp;lt;&amp;lt;component&amp;gt;&amp;gt;&lt;br&gt;&lt;b&gt;Domínio&lt;/b&gt;&lt;br&gt;Funcionário, objetos de valor, regras e exceções" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#D5E8D4;strokeColor=#82B366;fontSize=14;" vertex="1" parent="api_boundary">
+          <mxGeometry x="515" y="75" width="195" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="contract" value="&amp;lt;&amp;lt;interface&amp;gt;&amp;gt;&lt;br&gt;&lt;b&gt;AbstractFuncionarioRepository&lt;/b&gt;&lt;br&gt;Contrato de persistência" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF2CC;strokeColor=#D6B656;fontSize=14;" vertex="1" parent="api_boundary">
+          <mxGeometry x="745" y="75" width="205" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="infra" value="&amp;lt;&amp;lt;component&amp;gt;&amp;gt;&lt;br&gt;&lt;b&gt;Infraestrutura&lt;/b&gt;&lt;br&gt;Motor, conexão, índices e repositório MongoDB" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E1D5E7;strokeColor=#9673A6;fontSize=14;" vertex="1" parent="api_boundary">
+          <mxGeometry x="745" y="205" width="205" height="95" as="geometry" />
+        </mxCell>
+        <mxCell id="client_api" value="HTTP / JSON" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeWidth=2;fontSize=12;" edge="1" parent="1" source="client" target="presentation"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="p_a" value="encaminha operação" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;fontSize=11;" edge="1" parent="api_boundary" source="presentation" target="application"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="a_d" value="aplica regras" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;fontSize=11;" edge="1" parent="api_boundary" source="application" target="domain"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="a_contract" value="usa abstração" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;dashed=1;fontSize=11;" edge="1" parent="api_boundary" source="application" target="contract"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="600" y="245" /><mxPoint x="845" y="245" /></Array></mxGeometry></mxCell>
+        <mxCell id="infra_contract" value="implementa" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=0;dashed=1;fontSize=11;" edge="1" parent="api_boundary" source="infra" target="contract"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="mongodb" value="&amp;lt;&amp;lt;database&amp;gt;&amp;gt;&lt;br&gt;&lt;b&gt;MongoDB 7&lt;/b&gt;&lt;br&gt;funcionarios_db&lt;br&gt;coleção funcionarios" style="shape=cylinder;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=15;fillColor=#E1D5E7;strokeColor=#9673A6;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="1320" y="165" width="220" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="infra_db" value="MongoDB / Motor" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeWidth=2;fontSize=12;" edge="1" parent="1" source="infra" target="mongodb"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="mongo_express" value="&amp;lt;&amp;lt;component opcional&amp;gt;&amp;gt;&lt;br&gt;&lt;b&gt;Mongo Express&lt;/b&gt;&lt;br&gt;Interface administrativa local&lt;br&gt;porta 8081" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FCE5CD;strokeColor=#D79B00;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="1320" y="330" width="220" height="95" as="geometry" />
+        </mxCell>
+        <mxCell id="express_db" value="administra / consulta" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeWidth=2;fontSize=11;" edge="1" parent="1" source="mongo_express" target="mongodb"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="concerns" value="&lt;b&gt;Recursos transversais da API&lt;/b&gt;&lt;br&gt;CORS e GZip • logging e correlation ID • middleware de métricas • tratamento de exceções • health checks e OpenAPI (/docs e /redoc)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F5F5F5;strokeColor=#666666;fontSize=13;align=left;spacing=10;" vertex="1" parent="1">
+          <mxGeometry x="305" y="465" width="920" height="75" as="geometry" />
+        </mxCell>
+        <mxCell id="deploy_compose" value="&lt;b&gt;Execução local — Docker Compose&lt;/b&gt;&lt;br&gt;Rede funcionarios; containers app, mongodb e mongo-express; volume mongodb_data; health check do MongoDB condiciona a inicialização da API." style="swimlane;html=1;startSize=30;rounded=1;horizontal=1;fillColor=#EAF2F8;swimlaneFillColor=#FFFFFF;strokeColor=#6C8EBF;fontStyle=1;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="35" y="580" width="730" height="160" as="geometry" />
+        </mxCell>
+        <mxCell id="deploy_k8s" value="&lt;b&gt;Execução em Kubernetes — alternativa ao Compose&lt;/b&gt;&lt;br&gt;Namespace github-copilot; Deployment da API + Service ClusterIP; StatefulSet do MongoDB + Service + PVC; ConfigMap de configuração; probes de saúde." style="swimlane;html=1;startSize=30;rounded=1;horizontal=1;fillColor=#EAF2F8;swimlaneFillColor=#FFFFFF;strokeColor=#6C8EBF;fontStyle=1;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="795" y="580" width="745" height="160" as="geometry" />
+        </mxCell>
+        <mxCell id="quality" value="&lt;b&gt;Qualidade — ambiente separado e opcional&lt;/b&gt;&lt;br&gt;Testes automatizados (pytest) e análise estática no SonarQube; SonarQube persiste seus próprios dados em PostgreSQL. Este ambiente não participa do fluxo de requisições da API." style="swimlane;html=1;startSize=30;rounded=1;horizontal=1;fillColor=#FCE5CD;swimlaneFillColor=#FFFFFF;strokeColor=#D79B00;fontStyle=1;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="35" y="775" width="730" height="145" as="geometry" />
+        </mxCell>
+        <mxCell id="tests" value="&amp;lt;&amp;lt;component&amp;gt;&amp;gt;&lt;br&gt;pytest / testes" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF2CC;strokeColor=#D6B656;fontSize=13;" vertex="1" parent="quality"><mxGeometry x="30" y="55" width="180" height="60" as="geometry" /></mxCell>
+        <mxCell id="sonar" value="&amp;lt;&amp;lt;component&amp;gt;&amp;gt;&lt;br&gt;SonarQube" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF2CC;strokeColor=#D6B656;fontSize=13;" vertex="1" parent="quality"><mxGeometry x="270" y="55" width="180" height="60" as="geometry" /></mxCell>
+        <mxCell id="sonar_pg" value="&amp;lt;&amp;lt;database&amp;gt;&amp;gt;&lt;br&gt;PostgreSQL (dados Sonar)" style="shape=cylinder;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=15;fillColor=#E1D5E7;strokeColor=#9673A6;fontSize=12;" vertex="1" parent="quality"><mxGeometry x="505" y="50" width="185" height="70" as="geometry" /></mxCell>
+        <mxCell id="tests_sonar" value="analisa código" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;fontSize=11;" edge="1" parent="quality" source="tests" target="sonar"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="sonar_pg_edge" value="persiste dados" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;fontSize=11;" edge="1" parent="quality" source="sonar" target="sonar_pg"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="notes" value="&lt;b&gt;Escopo&lt;/b&gt;&lt;br&gt;O diagrama reúne os componentes descritos no código, Docker Compose e manifests Kubernetes do repositório. O repositório não descreve Kafka nem um serviço de análise de sentimento; por isso, eles não aparecem neste sistema." style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F5F5F5;strokeColor=#666666;fontSize=13;align=left;spacing=10;" vertex="1" parent="1">
+          <mxGeometry x="795" y="775" width="745" height="145" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
