@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+
+# Local configuration and generated files
+.env
+.coverage
+coverage.xml
+htmlcov/
+*.log
+
+# Editors
+.vscode/
+.idea/

@@ -109,7 +109,7 @@ async def criar_funcionario(
         )
     except ValidationException as e:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail={
                 "success": False,
                 "error": "VALIDATION_ERROR",
@@ -259,7 +259,7 @@ async def listar_funcionarios(
         
     except (ValidationException, ValidationError) as e:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail={
                 "success": False,
                 "error": "INVALID_FILTERS",
@@ -373,7 +373,7 @@ async def atualizar_funcionario(
         )
     except ValidationException as e:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail={
                 "success": False,
                 "error": "VALIDATION_ERROR",

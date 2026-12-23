@@ -325,7 +325,7 @@ class ValidationErrorHandler:
     @staticmethod
     def create_validation_response(
         validation_error: ValidationError,
-        status_code: int = status.HTTP_422_UNPROCESSABLE_ENTITY
+        status_code: int = status.HTTP_422_UNPROCESSABLE_CONTENT
     ) -> JSONResponse:
         """
         Cria resposta HTTP para erro de validação.
