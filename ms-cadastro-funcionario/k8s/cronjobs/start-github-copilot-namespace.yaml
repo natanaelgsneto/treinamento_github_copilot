@@ -7,6 +7,7 @@ metadata:
     app.kubernetes.io/name: start-github-copilot-namespace
 spec:
   schedule: "0 7 * * 1-5"  # Seg a Sex às 07:00 (UTC do cluster)
+  timeZone: "Etc/UTC"
   concurrencyPolicy: Forbid
   successfulJobsHistoryLimit: 2
   failedJobsHistoryLimit: 2
@@ -18,13 +19,23 @@ spec:
           serviceAccountName: namespace-scheduler
           restartPolicy: OnFailure
           containers:
-            - name: scaler
-              image: bitnami/kubectl:1.30
+            - name: scale-deployments
+              image: registry.k8s.io/kubectl:v1.37.0
               imagePullPolicy: IfNotPresent
-              command:
-                - /bin/sh
-                - -c
-                - |
-                  echo "[Start] Escalonando Deployments e StatefulSets do namespace 'github-copilot' para 1 replica";
-                  kubectl -n github-copilot scale deployment --all --replicas=1 || true;
-                  kubectl -n github-copilot scale statefulset --all --replicas=1 || true;
+              args:
+                - -n
+                - github-copilot
+                - scale
+                - deployment
+                - --all
+                - --replicas=1
+            - name: scale-statefulsets
+              image: registry.k8s.io/kubectl:v1.37.0
+              imagePullPolicy: IfNotPresent
+              args:
+                - -n
+                - github-copilot
+                - scale
+                - statefulset
+                - --all
+                - --replicas=1

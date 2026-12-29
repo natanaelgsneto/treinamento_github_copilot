@@ -47,6 +47,18 @@ Captura conferida no contexto `kind-github-copilot`, namespace `github-copilot`:
 
 O k9s confirmou os três pods prontos. O Mongo Express mostra cinco reinícios anteriores, mas está `Running` no momento da captura.
 
+## Resultado observado no Headlamp
+
+A captura do Headlamp enviada durante a validação mostra o cluster `kind-github-copilot` selecionado, com `12 / 12` pods solicitados e o nó em estado `1 / 1 Ready`. A aba inferior identifica o namespace `github-copilot` e o pod selecionado da API `ms-cadastro-funcionario`.
+
+Esses indicadores confirmam que o cluster está acessível pelo Headlamp e que o nó está pronto. O cartão `12 / 12 Requested` indica alocação das solicitações de pods; a condição de execução da API foi confirmada separadamente no k9s e pela probe de readiness.
+
+## CronJobs
+
+Foram aplicados o RBAC e os CronJobs de escala do namespace. Eles estão configurados para desligar todos os Deployments e StatefulSets diariamente às 19:00 UTC e ligá-los de segunda a sexta às 07:00 UTC. Na verificação após a aplicação, ambos estavam ativos (`SUSPEND=False`, `ACTIVE=0`) e ainda sem execução (`LAST SCHEDULE=<none>`); a aplicação apenas registra os horários, e a primeira execução ocorre no próximo horário agendado. Os pods da API, MongoDB e Mongo Express continuaram `1/1 Running` após o registro dos CronJobs.
+
+Depois, foi criado e executado manualmente um Job a partir do template `start-github-copilot-namespace`. O Job concluiu com sucesso e escalou os Deployments e StatefulSets para uma réplica. Na verificação final, Mongo Express, MongoDB e API estavam `1/1 Running`. O CronJob de desligamento não foi disparado.
+
 Na reconciliação posterior dos manifests, os eventos do cluster mostraram timeouts nas probes que estavam usando `/health` e no `mongosh`. A liveness e startup da API foram separadas da readiness, e os timeouts das probes do MongoDB foram ampliados para 10 segundos. Após o rollout, MongoDB e API ficaram `1/1 Running`, com contagem de reinícios zerada; os endpoints de liveness e readiness responderam `healthy`, com `database_ready: true`.
 
 ## Evidência

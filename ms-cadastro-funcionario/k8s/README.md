@@ -51,6 +51,30 @@ kubectl apply -f k8s/mongo-express/service.yaml
 kubectl rollout status deployment/mongo-express -n github-copilot --timeout=180s
 ```
 
+### 5. Enable the scheduled start and shutdown
+
+The root Kustomize configuration includes RBAC and two CronJobs. They scale **all** Deployments and StatefulSets in `github-copilot`, including the API and MongoDB:
+
+- Shutdown daily at 19:00 UTC (`0 19 * * *`).
+- Start on weekdays at 07:00 UTC (`0 7 * * 1-5`).
+
+Apply and inspect the schedules:
+
+```powershell
+kubectl apply -k k8s
+kubectl get cronjobs -n github-copilot
+```
+
+The CronJobs do not run immediately when applied. On shutdown, the MongoDB pod stops while its persistent volume remains attached to the StatefulSet claim.
+
+To trigger the start CronJob immediately, create a one-off Job from its template:
+
+```powershell
+$job = "start-github-copilot-manual-$(Get-Date -Format 'yyyyMMddHHmmss')"
+kubectl create job $job --from=cronjob/start-github-copilot-namespace -n github-copilot
+kubectl wait --for=condition=complete "job/$job" -n github-copilot --timeout=180s
+```
+
 ## Verify and access
 
 ```powershell

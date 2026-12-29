@@ -10,3 +10,6 @@ resources:
   - app/service.yaml
   - mongo-express/deployment.yaml
   - mongo-express/service.yaml
+  - cronjobs/rbac.yaml
+  - cronjobs/shutdown-github-copilot-namespace.yaml
+  - cronjobs/start-github-copilot-namespace.yaml
