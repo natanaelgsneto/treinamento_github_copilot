@@ -47,20 +47,25 @@ spec:
                 name: ms-funcionario-config
           startupProbe:
             httpGet:
-              path: /health
+              path: /api/v1/health/liveness
               port: http
             periodSeconds: 5
+            timeoutSeconds: 5
             failureThreshold: 30
           readinessProbe:
             httpGet:
-              path: /health
+              path: /api/v1/health/readiness
               port: http
             periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
           livenessProbe:
             httpGet:
-              path: /health
+              path: /api/v1/health/liveness
               port: http
             periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 3
           resources:
             requests:
               cpu: "100m"

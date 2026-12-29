@@ -44,8 +44,8 @@ spec:
                 - --quiet
                 - --eval
                 - "if (db.adminCommand('ping').ok !== 1) { quit(1); }"
-            periodSeconds: 5
-            timeoutSeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 10
             failureThreshold: 30
           readinessProbe:
             exec:
@@ -54,8 +54,9 @@ spec:
                 - --quiet
                 - --eval
                 - "if (db.adminCommand('ping').ok !== 1) { quit(1); }"
-            periodSeconds: 5
-            timeoutSeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 10
+            failureThreshold: 3
           livenessProbe:
             exec:
               command:
@@ -63,8 +64,8 @@ spec:
                 - --quiet
                 - --eval
                 - "if (db.adminCommand('ping').ok !== 1) { quit(1); }"
-            periodSeconds: 10
-            timeoutSeconds: 5
+            periodSeconds: 20
+            timeoutSeconds: 10
             failureThreshold: 3
   volumeClaimTemplates:
     - metadata:
