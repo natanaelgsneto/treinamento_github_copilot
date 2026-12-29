@@ -49,7 +49,9 @@ O k9s confirmou os três pods prontos. O Mongo Express mostra cinco reinícios a
 
 ## Resultado observado no Headlamp
 
-A captura do Headlamp enviada durante a validação mostra o cluster `kind-github-copilot` selecionado, com `12 / 12` pods solicitados e o nó em estado `1 / 1 Ready`. A aba inferior identifica o namespace `github-copilot` e o pod selecionado da API `ms-cadastro-funcionario`.
+![Visão geral do cluster kind-github-copilot no Headlamp](../../print/Headlamp.png)
+
+A captura do Headlamp mostra o cluster `kind-github-copilot` selecionado, com `13 / 13` pods solicitados e o nó em estado `1 / 1 Ready`. A aba inferior identifica o namespace `github-copilot` e o pod selecionado da API `ms-cadastro-funcionario`.
 
 Esses indicadores confirmam que o cluster está acessível pelo Headlamp e que o nó está pronto. O cartão `12 / 12 Requested` indica alocação das solicitações de pods; a condição de execução da API foi confirmada separadamente no k9s e pela probe de readiness.
 
